@@ -36,9 +36,18 @@ type LibView struct {
 	Missing  bool   `json:"missing"`
 }
 
+// Library choices live next to config.ini (C:\ProgramData\MediaRefresh), so
+// the window and the background task (which runs as SYSTEM) share them.
 // exeSettingsPath is used only if a settings file already sits next to the
-// exe (a portable copy). Otherwise settings live in %APPDATA%\MediaRefresh,
-// which also works when the app is installed in Program Files.
+// exe (a portable copy). %APPDATA%\MediaRefresh is where versions up to
+// 2.3.0 kept them: still read, and moved to the shared folder on next save.
+func sharedSettingsPath() string {
+	if d := dataDir(); d != "" {
+		return filepath.Join(d, "settings.json")
+	}
+	return ""
+}
+
 func exeSettingsPath() string {
 	if exe, err := os.Executable(); err == nil {
 		return filepath.Join(filepath.Dir(exe), "MediaRefresh.settings.json")
@@ -55,7 +64,7 @@ func appDataSettingsPath() string {
 
 func settingsPaths() []string {
 	var paths []string
-	for _, p := range []string{exeSettingsPath(), appDataSettingsPath()} {
+	for _, p := range []string{exeSettingsPath(), sharedSettingsPath(), appDataSettingsPath()} {
 		if p != "" {
 			paths = append(paths, p)
 		}
@@ -81,13 +90,14 @@ func LoadStore() *Store {
 
 func (st *Store) saveLocked() error {
 	b, _ := json.MarshalIndent(st.s, "", "  ")
-	// Where it was loaded from first; for a new file, AppData before the exe folder.
+	// A portable copy keeps its file; otherwise the shared folder, then the
+	// user's own AppData if the shared folder isn't writable.
 	var paths []string
-	if st.path != "" {
+	if st.path != "" && st.path == exeSettingsPath() {
 		paths = append(paths, st.path)
 	}
-	for _, p := range []string{appDataSettingsPath(), exeSettingsPath()} {
-		if p != "" && p != st.path {
+	for _, p := range []string{sharedSettingsPath(), appDataSettingsPath(), exeSettingsPath()} {
+		if p != "" && (len(paths) == 0 || p != paths[0]) {
 			paths = append(paths, p)
 		}
 	}

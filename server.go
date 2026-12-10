@@ -16,9 +16,14 @@ import (
 //go:embed ui/index.html ui/icon.png ui/fonts/*.woff2
 var uiFiles embed.FS
 
+func writeErr(w http.ResponseWriter, code int, msg string) {
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}
+
 // startServer serves the UI on a random loopback port. A random token in the
 // URL keeps other local web pages from driving it.
-func startServer(cfg Config, hub *Hub, runner *Runner, store *Store, closer *AutoCloser) (string, error) {
+func startServer(hub *Hub, runner *Runner, store *Store, closer *AutoCloser) (string, error) {
 	b := make([]byte, 16)
 	rand.Read(b)
 	token := hex.EncodeToString(b)
@@ -129,6 +134,7 @@ func startServer(cfg Config, hub *Hub, runner *Runner, store *Store, closer *Aut
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		cfg := runner.Config()
 		switch r.Method {
 		case http.MethodGet:
 			all, err := fetchLibraries(&http.Client{Timeout: 15 * time.Second}, cfg)
@@ -177,6 +183,73 @@ func startServer(cfg Config, hub *Hub, runner *Runner, store *Store, closer *Aut
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
+	})
+
+	// Settings panel. GET never includes the token or API key.
+	mux.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Token") != token {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		switch r.Method {
+		case http.MethodGet:
+			json.NewEncoder(w).Encode(settingsView(runner.Config(), hub.book))
+		case http.MethodPost:
+			var f SettingsForm
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&f); err != nil {
+				writeErr(w, http.StatusBadRequest, "bad request")
+				return
+			}
+			fc, err := f.resolve(runner.Config())
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			if err := saveFileConfig(fc); err != nil {
+				writeErr(w, http.StatusInternalServerError,
+					"Couldn't save to "+fc.Path+" ("+shortErr(err)+"). Run setup again to fix the folder's permissions.")
+				return
+			}
+			c := applyFileConfig(runner.Config(), fc)
+			runner.SetConfig(c)
+			hub.SetConfig(c)
+			hub.Log("info", "Settings saved (Plex %s, Tautulli %s)", hostOf(c.PlexURL), hostOf(c.TautulliURL))
+			json.NewEncoder(w).Encode(map[string]any{"ok": true, "running": runner.Running()})
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	mux.HandleFunc("/api/settings/test", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("X-Token") != token {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		var f SettingsForm
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&f); err != nil {
+			writeErr(w, http.StatusBadRequest, "bad request")
+			return
+		}
+		fc, err := f.resolve(runner.Config())
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		plex, taut := testConnections(applyFileConfig(runner.Config(), fc))
+		json.NewEncoder(w).Encode(map[string]any{"plex": plex, "tautulli": taut})
+	})
+	mux.HandleFunc("/api/openlogs", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("X-Token") != token {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		if d := hub.book.Dir(); d == "" || openFolder(d) != nil {
+			http.Error(w, "no log folder", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 
 	go http.Serve(ln, mux)

@@ -28,6 +28,20 @@ func NewRunner(cfg Config, hub *Hub, store *Store) *Runner {
 
 func (r *Runner) Done() <-chan struct{} { return r.done }
 
+// Config is the current settings; a run takes a copy when it starts.
+func (r *Runner) Config() Config {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.cfg
+}
+
+// SetConfig changes the settings used from the next run on.
+func (r *Runner) SetConfig(c Config) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.cfg = c
+}
+
 func (r *Runner) Running() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -67,7 +81,7 @@ func (r *Runner) run(skip chan struct{}) {
 		r.done <- struct{}{}
 	}()
 
-	cfg, hub := r.cfg, r.hub
+	cfg, hub := r.Config(), r.hub
 	var runNo int
 	hub.Update(func(s *State) {
 		s.Run++
@@ -112,7 +126,7 @@ func (r *Runner) run(skip chan struct{}) {
 		r.waitFixed(time.Duration(cfg.Wait)*time.Second, skip,
 			fmt.Sprintf("Waiting %d %s for Plex to finish scanning", cfg.Wait, plural(cfg.Wait, "second", "seconds")))
 	default:
-		r.waitSmart(skip)
+		r.waitSmart(cfg, skip)
 	}
 
 	// 3. Tautulli
@@ -167,8 +181,8 @@ func (r *Runner) waitFixed(d time.Duration, skip <-chan struct{}, msg string) {
 
 // waitSmart asks Plex every few seconds which libraries are still scanning
 // and finishes as soon as none are, or after cfg.Wait seconds at most.
-func (r *Runner) waitSmart(skip <-chan struct{}) {
-	cfg, hub := r.cfg, r.hub
+func (r *Runner) waitSmart(cfg Config, skip <-chan struct{}) {
+	hub := r.hub
 	max := time.Duration(cfg.Wait) * time.Second
 	hub.Log("info", "Watching Plex until it finishes scanning (at most %s)", fmtClock(max))
 	hub.Update(func(s *State) {
@@ -226,8 +240,8 @@ func (r *Runner) waitSmart(skip <-chan struct{}) {
 // libNames is the list to show before Tautulli is asked: the -libraries
 // option if given, otherwise the saved selection.
 func (r *Runner) libNames() []string {
-	if r.cfg.LibsFromFlag {
-		return append([]string(nil), r.cfg.Libraries...)
+	if cfg := r.Config(); cfg.LibsFromFlag {
+		return append([]string(nil), cfg.Libraries...)
 	}
 	return r.store.Initial(defaultLibraries)
 }

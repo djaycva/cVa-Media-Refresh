@@ -51,24 +51,33 @@ type ConfigView struct {
 	AutoClose    bool   `json:"autoClose"`
 	LibsFromFlag bool   `json:"libsFromFlag"`
 	Version      string `json:"version"`
+	LogDir       string `json:"logDir"`  // where log files go ("" = not kept)
+	LogDays      int    `json:"logDays"` // how long log files are kept
 }
 
-// Hub holds the current state and the in-memory log, and fans updates out to
-// connected windows. Nothing here is ever written to disk.
+// Hub holds the current state and the log, and fans updates out to connected
+// windows. Log lines also go to the daily log file (see logfile.go).
 type Hub struct {
 	mu            sync.Mutex
 	cfg           ConfigView
 	state         State
 	logs          []LogLine
+	book          *LogBook
 	clients       map[chan []byte]struct{}
 	everConnected bool
 	lastLeft      time.Time
 }
 
-func NewHub(c Config, libs []string) *Hub {
+func configView(c Config, book *LogBook) ConfigView {
+	return ConfigView{Plex: hostOf(c.PlexURL), Tautulli: hostOf(c.TautulliURL),
+		AutoClose: c.AutoClose, LibsFromFlag: c.LibsFromFlag, Version: version,
+		LogDir: book.Dir(), LogDays: logKeepDays}
+}
+
+func NewHub(c Config, libs []string, book *LogBook) *Hub {
 	h := &Hub{
-		cfg: ConfigView{Plex: hostOf(c.PlexURL), Tautulli: hostOf(c.TautulliURL),
-			AutoClose: c.AutoClose, LibsFromFlag: c.LibsFromFlag, Version: version},
+		cfg:     configView(c, book),
+		book:    book,
 		clients: map[chan []byte]struct{}{},
 	}
 	h.state = State{Phase: "idle", WaitTotal: c.Wait, WaitLeft: c.Wait, WaitStatus: "pending", WaitMode: waitModeOf(c),
@@ -107,10 +116,24 @@ func (h *Hub) Snapshot() State {
 	return h.state
 }
 
-func (h *Hub) Log(level, format string, args ...any) {
-	line := LogLine{TS: time.Now().Format("15:04:05"), Level: level, Msg: fmt.Sprintf(format, args...)}
+// SetConfig shows new server details after Settings are saved.
+func (h *Hub) SetConfig(c Config) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.cfg = configView(c, h.book)
+	if !h.state.Running {
+		h.state.WaitMode, h.state.WaitTotal, h.state.WaitLeft = waitModeOf(c), c.Wait, c.Wait
+		h.broadcastLocked(map[string]any{"t": "state", "state": h.state})
+	}
+	h.broadcastLocked(map[string]any{"t": "config", "config": h.cfg})
+}
+
+func (h *Hub) Log(level, format string, args ...any) {
+	now := time.Now()
+	line := LogLine{TS: now.Format("15:04:05"), Level: level, Msg: fmt.Sprintf(format, args...)}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.book.Write(now, level, line.Msg)
 	h.logs = append(h.logs, line)
 	h.broadcastLocked(map[string]any{"t": "log", "line": line})
 }

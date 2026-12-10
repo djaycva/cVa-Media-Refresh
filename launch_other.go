@@ -13,6 +13,14 @@ func openUI(url string) (func(), bool) {
 	return func() {}, true
 }
 
+func openFolder(dir string) error {
+	fmt.Println("Log folder:", dir)
+	return nil
+}
+
+// Task Scheduler is Windows-only.
+func scheduledTask() *TaskInfo { return nil }
+
 func fatal(title, msg string) {
 	fmt.Fprintln(os.Stderr, title+": "+msg)
 	os.Exit(2)

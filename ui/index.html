@@ -266,6 +266,51 @@ footer {
   padding: 10px 20px 12px; color: var(--faint); font-size: 12px;
 }
 
+.btn-icon { display: inline-flex; align-items: center; gap: 6px; }
+.btn-icon svg { width: 15px; height: 15px; }
+.head-actions { display: flex; gap: 8px; }
+
+/* ---- Settings dialog ---- */
+.dialog {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 0;
+  background: var(--card); color: var(--text); border: 1px solid #111; border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6); user-select: text;
+}
+.dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 42px); }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--card-head); border-bottom: 1px solid var(--line); }
+.dialog-head h2 { margin: 0; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.dialog-x { background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.dialog-x:hover { color: var(--text); }
+.dialog-body { overflow: auto; padding: 6px 16px 14px; }
+.dialog-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 16px; background: var(--card-head); border-top: 1px solid var(--line); }
+.dialog-foot .spacer { flex: 1; }
+.group { border: 0; margin: 12px 0 0; padding: 0; }
+.group legend { padding: 0; margin-bottom: 6px; font-weight: 700; color: var(--gold); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+.field { display: block; margin-bottom: 10px; }
+.field > span:first-child { display: block; font-weight: 600; margin-bottom: 3px; }
+.field small, .choice small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+.field input {
+  width: 100%; padding: 6px 9px; font: inherit; color: var(--text);
+  background: var(--well); border: 1px solid #444; border-radius: 3px;
+}
+.field input:focus { outline: none; border-color: var(--orange); }
+.field input[aria-invalid="true"] { border-color: var(--bad); }
+.field.inline { display: flex; align-items: center; gap: 8px; margin: 4px 0 0 24px; }
+.field.inline > span:first-child { margin: 0; font-weight: 400; }
+.field.inline input { width: 90px; }
+.field.inline[hidden] { display: none; }
+.choice { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start; margin-bottom: 6px; cursor: pointer; }
+.choice input { margin: 3px 0 0; accent-color: var(--orange); }
+.set-msg, .set-line { margin: 0 0 6px; color: var(--muted); }
+.set-line b { color: var(--text); font-weight: 600; }
+.set-note { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--warn); background: rgba(235, 134, 0, .08); color: var(--muted); }
+.test-result { margin: -4px 0 8px; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+.test-result[data-ok="1"] { color: var(--ok); }
+.test-result[data-ok="0"] { color: var(--bad-text); }
+.test-result[data-ok=""] { color: var(--muted); }
+.set-error { flex-basis: 100%; margin: 0 0 4px; color: var(--bad-text); }
+
 .banner {
   position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%);
   background: #323232; border: 1px solid #1c1c1c; border-radius: 3px;
@@ -280,6 +325,7 @@ footer {
 @media (max-width: 820px) {
   body { height: auto; min-height: 100%; overflow: auto; grid-template-rows: auto auto auto auto; }
   .status { display: none; }
+  .btn-icon span { display: none; }
   .activity { grid-template-columns: 1fr; }
   .panels { grid-template-columns: 1fr; }
   .scroll { max-height: none; }
@@ -301,6 +347,7 @@ footer {
   <div class="actions">
     <span id="closing" class="closing" hidden></span>
     <button id="keep" class="btn btn-dark" hidden>Keep open</button>
+    <button id="settings-btn" class="btn btn-dark btn-icon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
     <button id="run" class="btn btn-bright" disabled>Run again</button>
   </div>
 </header>
@@ -391,7 +438,10 @@ footer {
   <section class="panel" aria-labelledby="log-h">
     <div class="section-head">
       <h2 id="log-h">Log</h2>
-      <button id="copy" class="btn btn-dark btn-sm">Copy log</button>
+      <span class="head-actions">
+        <button id="open-logs" class="btn btn-dark btn-sm" hidden>Open log folder</button>
+        <button id="copy" class="btn btn-dark btn-sm">Copy log</button>
+      </span>
     </div>
     <div class="card table-card">
       <div id="log-scroll" class="scroll log-scroll" role="log" tabindex="0">
@@ -406,9 +456,74 @@ footer {
 </main>
 
 <footer>
-  <span>This log lives only in this window. Closing the app clears it.</span>
+  <span id="log-note">This log lives only in this window. Closing the app clears it.</span>
   <span><span id="autoclose" hidden>Closes by itself after each refresh. </span><span id="version"></span></span>
 </footer>
+
+<dialog id="settings" class="dialog" aria-labelledby="set-h">
+  <form id="set-form" method="dialog" novalidate>
+    <header class="dialog-head">
+      <h2 id="set-h">Settings</h2>
+      <button type="button" class="dialog-x" data-close aria-label="Close">&times;</button>
+    </header>
+    <div class="dialog-body">
+      <p id="set-loading" class="set-msg">Loading…</p>
+      <div id="set-fields" hidden>
+        <p id="set-cmdline" class="set-note" hidden></p>
+
+        <fieldset class="group">
+          <legend>Plex</legend>
+          <label class="field"><span>Server address</span>
+            <input id="s-plex-url" autocomplete="off" spellcheck="false" placeholder="192.168.1.9 or 192.168.1.9:32400">
+            <small>Port 32400 is used if you leave it off. Full URLs like https://plex.example.com work too.</small>
+          </label>
+          <label class="field"><span>Token</span>
+            <input id="s-plex-token" type="password" autocomplete="off" spellcheck="false">
+          </label>
+          <p id="t-plex" class="test-result" hidden></p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Tautulli</legend>
+          <label class="field"><span>Address</span>
+            <input id="s-taut-url" autocomplete="off" spellcheck="false" placeholder="192.168.1.9:8282">
+            <small>Port 8181 is used if you leave it off.</small>
+          </label>
+          <label class="field"><span>API key</span>
+            <input id="s-taut-key" type="password" autocomplete="off" spellcheck="false">
+            <small>In Tautulli: Settings &gt; Web Interface &gt; API.</small>
+          </label>
+          <p id="t-taut" class="test-result" hidden></p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Wait before Tautulli</legend>
+          <label class="choice"><input type="radio" name="wait-mode" value="smart">
+            <span>Until Plex finishes scanning<small>Checks Plex every 3 seconds and moves on as soon as the scan is done.</small></span></label>
+          <label class="choice"><input type="radio" name="wait-mode" value="fixed">
+            <span>A fixed time<small>The old way: always wait the same number of seconds.</small></span></label>
+          <label class="field inline" id="w-smart"><span>Stop waiting after</span>
+            <input id="s-wait-min" type="number" min="1" max="240" step="1"><span>minutes</span></label>
+          <label class="field inline" id="w-fixed"><span>Wait</span>
+            <input id="s-wait-sec" type="number" min="0" max="14400" step="5"><span>seconds</span></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Background runs and logs</legend>
+          <p id="set-task" class="set-line"></p>
+          <p id="set-logs" class="set-line"></p>
+        </fieldset>
+      </div>
+    </div>
+    <footer class="dialog-foot">
+      <p id="set-error" class="set-error" role="alert" hidden></p>
+      <button type="button" id="set-test" class="btn btn-dark btn-sm">Test connection</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-dark btn-sm" data-close>Cancel</button>
+      <button type="submit" id="set-save" class="btn btn-bright btn-sm">Save</button>
+    </footer>
+  </form>
+</dialog>
 
 <div id="banner" class="banner" role="alert" hidden></div>
 
@@ -615,6 +730,155 @@ function applyConfig(c) {
   $("taut-host").textContent = c.tautulli;
   $("autoclose").hidden = !c.autoClose;
   $("version").textContent = c.version ? "v" + c.version : "";
+  $("log-note").textContent = c.logDir
+    ? "Logs are also saved for " + c.logDays + " days in " + c.logDir + "."
+    : "This log lives only in this window. Closing the app clears it.";
+  $("open-logs").hidden = !c.logDir;
+}
+
+// ---- Settings ----
+let setData = null;
+
+function waitModeValue() {
+  const r = document.querySelector('input[name="wait-mode"]:checked');
+  return r ? r.value : "smart";
+}
+
+function syncWaitFields() {
+  const smart = waitModeValue() === "smart";
+  $("w-smart").hidden = !smart;
+  $("w-fixed").hidden = smart;
+}
+
+function setTest(el, res) {
+  el.hidden = !res;
+  if (!res) return;
+  el.dataset.ok = res.ok === true ? "1" : res.ok === false ? "0" : "";
+  el.textContent = (res.ok === true ? "✓ " : res.ok === false ? "✕ " : "") + res.msg;
+}
+
+async function openSettings() {
+  post("/api/keepopen");
+  const dlg = $("settings");
+  $("set-loading").hidden = false;
+  $("set-loading").textContent = "Loading…";
+  $("set-fields").hidden = true;
+  $("set-error").hidden = true;
+  $("set-save").disabled = $("set-test").disabled = true;
+  setTest($("t-plex"), null);
+  setTest($("t-taut"), null);
+  if (!dlg.open) dlg.showModal();
+  try {
+    const r = await fetch("/api/settings", { headers: { "X-Token": token } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
+    setData = d;
+    fillSettings(d);
+  } catch (e) {
+    $("set-loading").textContent = "Couldn't load settings (" + e.message + ").";
+  }
+}
+
+function fillSettings(d) {
+  $("s-plex-url").value = d.plexUrl || "";
+  $("s-taut-url").value = d.tautulliUrl || "";
+  for (const [id, has] of [["s-plex-token", d.hasPlexToken], ["s-taut-key", d.hasTautulliKey]]) {
+    $(id).value = "";
+    $(id).placeholder = has ? "Saved. Leave blank to keep it" : "Not set";
+  }
+  document.querySelector('input[name="wait-mode"][value="' + (d.waitMode === "fixed" ? "fixed" : "smart") + '"]').checked = true;
+  const smart = d.waitMode !== "fixed";
+  $("s-wait-min").value = Math.round((smart ? d.waitSeconds : d.defaultSmart) / 60);
+  $("s-wait-sec").value = smart ? d.defaultFixed : d.waitSeconds;
+  syncWaitFields();
+
+  const cl = $("set-cmdline");
+  cl.hidden = !(d.fromCmdLine && d.fromCmdLine.length);
+  cl.textContent = cl.hidden ? "" : "This window was started with " + d.fromCmdLine.join(", ") +
+    ". Saving replaces those for this window and for every later run.";
+
+  const task = $("set-task");
+  task.textContent = "";
+  if (d.task) {
+    task.append("Scheduled task: ");
+    const b = document.createElement("b");
+    b.textContent = d.task.status;
+    task.append(b, ". Next run: " + d.task.nextRun + ". To change the schedule, run setup again.");
+  } else {
+    task.textContent = "No background schedule. Run setup again to have it run on a schedule.";
+  }
+  $("set-logs").textContent = d.logDir
+    ? "Each run is logged to " + d.logDir + " and kept for " + d.logDays + " days."
+    : "Logs can't be saved on this PC (no writable log folder).";
+
+  $("set-loading").hidden = true;
+  $("set-fields").hidden = false;
+  $("set-save").disabled = $("set-test").disabled = false;
+  $("s-plex-url").focus();
+}
+
+function settingsForm() {
+  const smart = waitModeValue() === "smart";
+  return {
+    plexUrl: $("s-plex-url").value.trim(),
+    plexToken: $("s-plex-token").value.trim(),
+    tautulliUrl: $("s-taut-url").value.trim(),
+    tautulliKey: $("s-taut-key").value.trim(),
+    waitMode: smart ? "smart" : "fixed",
+    waitSeconds: smart ? Math.round(Number($("s-wait-min").value) * 60) : Math.round(Number($("s-wait-sec").value)),
+  };
+}
+
+async function sendSettings(path, form) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "X-Token": token, "Content-Type": "application/json" },
+    body: JSON.stringify(form),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
+  return d;
+}
+
+function showSetError(msg) {
+  $("set-error").textContent = msg;
+  $("set-error").hidden = !msg;
+}
+
+async function testSettings() {
+  showSetError("");
+  $("set-test").disabled = true;
+  setTest($("t-plex"), { msg: "Checking…" });
+  setTest($("t-taut"), { msg: "Checking…" });
+  try {
+    const d = await sendSettings("/api/settings/test", settingsForm());
+    setTest($("t-plex"), d.plex);
+    setTest($("t-taut"), d.tautulli);
+  } catch (e) {
+    setTest($("t-plex"), null);
+    setTest($("t-taut"), null);
+    showSetError(e.message);
+  }
+  $("set-test").disabled = false;
+}
+
+async function saveSettings(ev) {
+  ev.preventDefault();
+  if (!setData) return;
+  showSetError("");
+  $("set-save").disabled = true;
+  try {
+    const d = await sendSettings("/api/settings", settingsForm());
+    $("settings").close();
+    if (d.running) {
+      $("banner").textContent = "Settings saved. They apply from the next run.";
+      $("banner").hidden = false;
+      setTimeout(() => { $("banner").hidden = true; }, 3500);
+    }
+  } catch (e) {
+    showSetError(e.message);
+  }
+  $("set-save").disabled = false;
 }
 
 // ---- Library editor ----
@@ -761,6 +1025,8 @@ function connect() {
       if (m.state.closing) setTimeout(() => window.close(), 1000);
     } else if (m.t === "log") {
       addLine(m.line);
+    } else if (m.t === "config") {
+      applyConfig(m.config);
     }
   };
   es.onerror = () => {
@@ -799,8 +1065,14 @@ $("cancel").addEventListener("click", () => setEditing(false));
 $("save").addEventListener("click", saveEdit);
 $("pick-all").addEventListener("click", () => { picks().forEach((i) => { i.checked = true; }); updatePickCount(); });
 $("pick-none").addEventListener("click", () => { picks().forEach((i) => { i.checked = false; }); updatePickCount(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) setEditing(false); });
-document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".log-scroll")) e.preventDefault(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing && !$("settings").open) setEditing(false); });
+$("settings-btn").addEventListener("click", openSettings);
+$("set-form").addEventListener("submit", saveSettings);
+$("set-test").addEventListener("click", testSettings);
+document.querySelectorAll("#settings [data-close]").forEach((b) => b.addEventListener("click", () => $("settings").close()));
+document.querySelectorAll('input[name="wait-mode"]').forEach((r) => r.addEventListener("change", syncWaitFields));
+$("open-logs").addEventListener("click", () => post("/api/openlogs"));
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".log-scroll, input")) e.preventDefault(); });
 
 connect();
 </script>

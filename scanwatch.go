@@ -15,30 +15,36 @@ import (
 
 // plexScanning returns the titles of the Plex libraries that are scanning now.
 func plexScanning(client *http.Client, baseURL, token string) ([]string, error) {
+	_, busy, err := plexSections(client, baseURL, token)
+	return busy, err
+}
+
+// plexSections returns every Plex library title and the ones scanning now.
+func plexSections(client *http.Client, baseURL, token string) (titles, busy []string, err error) {
 	if token == "" {
-		return nil, errNoPlexToken
+		return nil, nil, errNoPlexToken
 	}
 	req, err := http.NewRequest("GET", strings.TrimRight(baseURL, "/")+"/library/sections", nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// Token in a header, not the URL, so it can't leak into an error message.
 	req.Header.Set("X-Plex-Token", token)
 	req.Header.Set("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, cleanErr(err)
+		return nil, nil, cleanErr(err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
-		return nil, cleanErr(err)
+		return nil, nil, cleanErr(err)
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, errors.New("HTTP 401 (check the Plex token)")
+		return nil, nil, errors.New("HTTP 401 (check the Plex token)")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+		return nil, nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	var r struct {
 		MediaContainer struct {
@@ -49,15 +55,16 @@ func plexScanning(client *http.Client, baseURL, token string) ([]string, error) 
 		} `json:"MediaContainer"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, fmt.Errorf("unexpected library list from Plex: %v", err)
+		return nil, nil, fmt.Errorf("unexpected library list from Plex: %v", err)
 	}
-	busy := []string{}
+	busy = []string{}
 	for _, d := range r.MediaContainer.Directory {
+		titles = append(titles, d.Title)
 		if d.Refreshing {
 			busy = append(busy, d.Title)
 		}
 	}
-	return busy, nil
+	return titles, busy, nil
 }
 
 // flexBool accepts true/false, 1/0 and "1"/"0" (Plex has used all of them).

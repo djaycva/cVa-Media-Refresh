@@ -101,6 +101,21 @@ func cleanupOldProfiles() {
 	}
 }
 
+func openFolder(dir string) error {
+	return exec.Command("explorer.exe", dir).Start()
+}
+
+// scheduledTask reads the background task that setup creates, if there is one.
+func scheduledTask() *TaskInfo {
+	c := exec.Command("schtasks", "/Query", "/TN", scheduledTaskName, "/FO", "CSV", "/NH")
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	out, err := c.Output()
+	if err != nil {
+		return nil
+	}
+	return parseTaskCSV(string(out))
+}
+
 func fatal(title, msg string) {
 	user32 := syscall.NewLazyDLL("user32.dll")
 	mb := user32.NewProc("MessageBoxW")

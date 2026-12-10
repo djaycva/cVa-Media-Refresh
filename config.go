@@ -2,15 +2,18 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
-// The installer writes the Plex and Tautulli details to
-// C:\ProgramData\MediaRefresh\config.ini, which every Windows account can
-// read (so Task Scheduler works under any user):
+// Setup (and the app's Settings panel) keep the Plex and Tautulli details in
+// C:\ProgramData\MediaRefresh\config.ini. Setup lets every Windows account
+// change that folder, so the app, the Settings panel and the background task
+// (which runs as SYSTEM) all share one copy:
 //
 //	[Plex]
 //	URL=http://192.168.1.9:32400
@@ -18,8 +21,12 @@ import (
 //	[Tautulli]
 //	URL=http://192.168.1.9:8282
 //	APIKey=...
+//	[Wait]
+//	Mode=smart        ; or fixed
+//	Seconds=900       ; smart: the most to wait; fixed: how long to wait
 //
-// Set MEDIAREFRESH_CONFIG to use another file (handy for testing).
+// Set MEDIAREFRESH_CONFIG to use another file (handy for testing); library
+// choices and logs then live next to it too.
 
 type FileConfig struct {
 	Path        string
@@ -27,6 +34,8 @@ type FileConfig struct {
 	PlexToken   string
 	TautulliURL string
 	TautulliKey string
+	WaitMode    string // "smart" (default) or "fixed"
+	WaitSeconds int    // 0 = the default for the mode
 }
 
 func configPath() string {
@@ -35,6 +44,17 @@ func configPath() string {
 	}
 	if pd := os.Getenv("ProgramData"); pd != "" {
 		return filepath.Join(pd, "MediaRefresh", "config.ini")
+	}
+	if dir, err := os.UserConfigDir(); err == nil {
+		return filepath.Join(dir, "MediaRefresh", "config.ini")
+	}
+	return ""
+}
+
+// dataDir is where config.ini, library choices and logs are kept.
+func dataDir() string {
+	if p := configPath(); p != "" {
+		return filepath.Dir(p)
 	}
 	return ""
 }
@@ -77,9 +97,46 @@ func loadFileConfig() FileConfig {
 			fc.TautulliURL = v
 		case "tautulli.apikey":
 			fc.TautulliKey = v
+		case "wait.mode":
+			fc.WaitMode = strings.ToLower(v)
+		case "wait.seconds":
+			fc.WaitSeconds, _ = strconv.Atoi(v)
 		}
 	}
 	return fc
+}
+
+// saveFileConfig writes config.ini in the layout setup uses (setup reads it
+// back to prefill its page). It writes a temporary file first so a failed
+// save never leaves a half-written config.
+func saveFileConfig(fc FileConfig) error {
+	if fc.Path == "" {
+		return fmt.Errorf("no place to save settings")
+	}
+	mode := fc.WaitMode
+	if mode != "fixed" {
+		mode = "smart"
+	}
+	var b strings.Builder
+	b.WriteString("; cVa Media Refresh settings. Written by setup and by the app's Settings panel.\r\n")
+	fmt.Fprintf(&b, "[Plex]\r\nURL=%s\r\nToken=%s\r\n\r\n", fc.PlexURL, fc.PlexToken)
+	fmt.Fprintf(&b, "[Tautulli]\r\nURL=%s\r\nAPIKey=%s\r\n\r\n", fc.TautulliURL, fc.TautulliKey)
+	fmt.Fprintf(&b, "[Wait]\r\nMode=%s\r\n", mode)
+	if fc.WaitSeconds > 0 {
+		fmt.Fprintf(&b, "Seconds=%d\r\n", fc.WaitSeconds)
+	}
+	if err := os.MkdirAll(filepath.Dir(fc.Path), 0o755); err != nil {
+		return err
+	}
+	tmp := fc.Path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, fc.Path); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 func orDefault(v, def string) string {
