@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Refresh</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root {
+  --bg: #192030;
+  --pane: #1f2738;
+  --well: #151b28;
+  --line: #2f3a4f;
+  --line-soft: #273044;
+  --text: #e7ebf3;
+  --muted: #8e98ad;
+  --faint: #5f6a80;
+  --amber: #f3b13c;
+  --sea: #4fc4a0;
+  --coral: #ee6b73;
+  --ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 26px;
+  padding: 24px 28px 14px;
+  overflow: hidden;
+  user-select: none;
+}
+::selection { background: rgba(243, 177, 60, .35); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* Header */
+.top { display: flex; align-items: center; gap: 14px; }
+.logo { width: 40px; height: 40px; border-radius: 10px; }
+.title h1 { margin: 0; font: 600 20px/1.2 var(--display); letter-spacing: -.01em; }
+.status { margin: 2px 0 0; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.status[data-tone]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.status[data-tone="busy"]::before { background: var(--amber); }
+.status[data-tone="good"]::before { background: var(--sea); }
+.status[data-tone="bad"]::before { background: var(--coral); }
+.actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.closing { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.btn {
+  border: 1px solid transparent; border-radius: 8px; padding: 8px 18px;
+  font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s;
+}
+.btn.primary { background: var(--amber); color: #2a1d04; }
+.btn.primary:hover:not(:disabled) { background: #f7c260; }
+.btn.primary:disabled { background: var(--line-soft); color: var(--faint); cursor: default; }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--text); font-weight: 500; }
+.btn.ghost:hover:not(:disabled) { background: var(--line-soft); }
+.btn.small { padding: 4px 12px; font-size: 13px; border-radius: 7px; }
+.btn:disabled { opacity: .7; }
+
+/* Progress track: the one loud element */
+.track {
+  display: grid;
+  grid-template-columns: minmax(150px, 230px) 1fr minmax(150px, 230px);
+  grid-template-rows: 40px auto;
+  row-gap: 14px;
+  padding: 4px 4px 0;
+}
+.rail {
+  grid-row: 1; grid-column: 1 / -1; align-self: center;
+  height: 4px; margin: 0 20px; border-radius: 2px;
+  background: var(--line); overflow: hidden;
+}
+.fill { height: 100%; width: 0; background: var(--amber); transition: width 1s linear, background-color .4s; }
+.fill[data-done="1"] { background: var(--sea); }
+.node {
+  grid-row: 1; z-index: 1; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--bg); border: 2px solid var(--line);
+}
+.node i { display: block; width: 10px; height: 10px; border-radius: 50%; }
+.node svg { width: 18px; height: 18px; }
+.n-running { border-color: var(--amber); animation: pulse 1.8s ease-out infinite; }
+.n-running i { background: var(--amber); }
+.n-ok { background: var(--sea); border-color: var(--sea); color: #0d2a21; }
+.n-error { background: var(--coral); border-color: var(--coral); color: #3b0e13; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(243, 177, 60, .5); }
+  100% { box-shadow: 0 0 0 14px rgba(243, 177, 60, 0); }
+}
+#node-plex { grid-column: 1; justify-self: start; }
+#node-taut { grid-column: 3; justify-self: end; }
+
+.lab { grid-row: 2; display: flex; flex-direction: column; gap: 2px; }
+#lab-plex { grid-column: 1; }
+#lab-taut { grid-column: 3; text-align: right; align-items: flex-end; }
+.lab strong { font: 600 16px/1.3 var(--display); }
+.detail { color: var(--muted); }
+.detail[data-tone="bad"] { color: var(--coral); }
+.host { color: var(--faint); font-size: 12px; }
+
+.wait { grid-row: 2; grid-column: 2; text-align: center; display: flex; flex-direction: column; align-items: center; margin-top: -6px; }
+.clock {
+  font: 600 52px/1 var(--display); letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+.clock[data-state="pending"] { color: var(--faint); }
+.clock[data-state="ok"], .clock[data-state="skipped"] { color: var(--muted); font-size: 28px; line-height: 52px; }
+.wait-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; color: var(--muted); min-height: 28px; }
+
+/* Panes */
+.panes { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 18px; min-height: 0; }
+.pane {
+  background: var(--pane); border: 1px solid var(--line-soft); border-radius: 12px;
+  display: flex; flex-direction: column; min-height: 0;
+}
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 12px 11px 16px; border-bottom: 1px solid var(--line-soft); min-height: 50px;
+}
+.pane-head h2 { margin: 0; font: 600 14px/1.3 var(--ui); }
+.count { color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+#libs { list-style: none; margin: 0; padding: 6px 0; overflow: auto; }
+.lib { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 16px; }
+.lib .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib .meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; }
+.lib.s-pending .name, .lib.s-skipped .name { color: var(--muted); }
+.lib.s-running { background: rgba(243, 177, 60, .07); }
+.lib.s-running .meta { color: var(--amber); }
+.lib.s-error .meta, .lib.s-missing .meta { color: var(--coral); }
+.glyph { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; }
+.glyph svg { width: 11px; height: 11px; }
+.g-pending { border: 1.5px solid var(--faint); }
+.g-skipped { border: 1.5px dashed var(--faint); }
+.g-running { border: 2px solid rgba(243, 177, 60, .25); border-top-color: var(--amber); animation: spin .9s linear infinite; }
+.g-ok { background: var(--sea); color: #0d2a21; }
+.g-error, .g-missing { background: var(--coral); color: #3b0e13; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Library editor */
+.edit { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.edit[hidden], #libs[hidden] { display: none; }
+.edit-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 16px; color: var(--muted); font-size: 12.5px;
+}
+.edit-bar-actions { display: flex; gap: 12px; }
+.link { background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; font-size: 12.5px; }
+.link:hover { text-decoration: underline; }
+.edit-body { flex: 1; min-height: 0; overflow: auto; padding: 0 0 6px; }
+.edit-msg { padding: 8px 16px; color: var(--muted); }
+.edit-msg.bad { color: var(--coral); }
+.edit-msg .btn { margin-top: 10px; }
+.pick {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 7px 16px; cursor: pointer;
+}
+.pick:hover { background: rgba(255, 255, 255, .03); }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick .box {
+  width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--faint);
+  display: grid; place-items: center; transition: background-color .12s, border-color .12s;
+}
+.pick .box::after {
+  content: ""; width: 5px; height: 9px; margin-top: -2px;
+  border: solid #2a1d04; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0;
+}
+.pick input:checked + .box { background: var(--amber); border-color: var(--amber); }
+.pick input:checked + .box::after { opacity: 1; }
+.pick input:focus-visible + .box { outline: 2px solid var(--amber); outline-offset: 2px; }
+.pick .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick input:not(:checked) ~ .name { color: var(--muted); }
+.pick .type { color: var(--faint); font-size: 12px; display: flex; gap: 8px; align-items: center; }
+.pick .type.bad { color: var(--coral); }
+.badge { color: var(--amber); border: 1px solid rgba(243, 177, 60, .5); border-radius: 5px; padding: 0 6px; font-size: 11.5px; }
+.switch-row {
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+  padding: 12px 16px; border-top: 1px solid var(--line-soft); cursor: pointer;
+}
+.switch-row small { display: block; color: var(--faint); font-size: 12px; margin-top: 1px; }
+.switch {
+  appearance: none; margin: 1px 0 0; width: 34px; height: 20px; border-radius: 10px;
+  background: var(--line); position: relative; cursor: pointer; transition: background-color .15s;
+}
+.switch::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--text); transition: transform .15s;
+}
+.switch:checked { background: var(--amber); }
+.switch:checked::before { transform: translateX(14px); background: #2a1d04; }
+.edit:not([data-state="ready"]) .edit-bar,
+.edit:not([data-state="ready"]) .switch-row,
+.edit:not([data-state="ready"]) #save { display: none; }
+.edit-note { margin: 0; padding: 0 16px 8px; color: var(--muted); font-size: 12.5px; }
+.edit-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line-soft); }
+
+.log {
+  flex: 1; min-height: 0; overflow: auto; padding: 10px 0 14px;
+  background: var(--well); border-radius: 0 0 11px 11px;
+  font: 12.5px/1.7 var(--mono); user-select: text;
+}
+.ln { display: grid; grid-template-columns: 74px minmax(0, 1fr); padding: 0 16px; white-space: pre-wrap; word-break: break-word; }
+.ln time { color: var(--faint); }
+.l-ok span { color: var(--sea); }
+.l-warn span { color: var(--amber); }
+.l-error span { color: var(--coral); }
+.ln.sep { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 10px 0 6px; font-family: var(--ui); font-size: 12px; }
+.ln.sep::before, .ln.sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.log:empty::after { content: "Nothing yet."; color: var(--faint); padding: 0 16px; }
+
+footer { color: var(--faint); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; }
+
+.banner {
+  position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%);
+  background: var(--pane); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 16px; box-shadow: 0 10px 30px rgba(5, 8, 15, .5);
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100%; padding: 18px 16px 12px; gap: 20px; overflow: auto; grid-template-rows: auto auto auto auto; }
+  .track { grid-template-columns: 110px 1fr 110px; }
+  .clock { font-size: 40px; }
+  .panes { grid-template-columns: 1fr; }
+  .log { min-height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-running, .g-running { animation: none; }
+  .fill, .btn, .switch, .switch::before, .pick .box { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="/icon.png" alt="">
+  <div class="title">
+    <h1>Media Refresh</h1>
+    <p id="status" class="status" role="status" aria-live="polite">Starting</p>
+  </div>
+  <div class="actions">
+    <span id="closing" class="closing" hidden></span>
+    <button id="keep" class="btn ghost" hidden>Keep open</button>
+    <button id="run" class="btn primary" disabled>Run again</button>
+  </div>
+</header>
+
+<section class="track" aria-label="Progress">
+  <div class="rail"><div id="fill" class="fill"></div></div>
+  <div id="node-plex" class="node"><i></i></div>
+  <div id="node-taut" class="node"><i></i></div>
+  <div id="lab-plex" class="lab">
+    <strong>Plex scan</strong>
+    <span id="plex-detail" class="detail">Waiting to start</span>
+    <span id="plex-host" class="host"></span>
+  </div>
+  <div class="wait">
+    <div id="clock" class="clock" data-state="pending">2:00</div>
+    <div class="wait-row">
+      <span id="wait-text">Pause before Tautulli</span>
+      <button id="skip" class="btn ghost small" hidden>Skip wait</button>
+    </div>
+  </div>
+  <div id="lab-taut" class="lab">
+    <strong>Tautulli refresh</strong>
+    <span id="taut-detail" class="detail"></span>
+    <span id="taut-host" class="host"></span>
+  </div>
+</section>
+
+<main class="panes">
+  <section class="pane" aria-labelledby="libs-h">
+    <div class="pane-head">
+      <h2 id="libs-h">Libraries<span id="lib-count" class="count"></span></h2>
+      <button id="edit-btn" class="btn ghost small">Edit</button>
+    </div>
+    <ul id="libs"></ul>
+    <div id="edit" class="edit" hidden>
+      <div class="edit-bar">
+        <span id="pick-count"></span>
+        <span class="edit-bar-actions">
+          <button id="pick-all" class="link">Select all</button>
+          <button id="pick-none" class="link">Clear</button>
+        </span>
+      </div>
+      <div id="edit-body" class="edit-body"></div>
+      <label class="switch-row">
+        <input type="checkbox" id="include-new" class="switch">
+        <span>Add new libraries automatically<small>Libraries added to Tautulli later are refreshed without asking</small></span>
+      </label>
+      <p id="edit-note" class="edit-note" hidden></p>
+      <div class="edit-foot">
+        <button id="cancel" class="btn ghost small">Cancel</button>
+        <button id="save" class="btn primary small">Save</button>
+      </div>
+    </div>
+  </section>
+  <section class="pane" aria-labelledby="log-h">
+    <div class="pane-head"><h2 id="log-h">Log</h2><button id="copy" class="btn ghost small">Copy log</button></div>
+    <div id="log" class="log" role="log" tabindex="0"></div>
+  </section>
+</main>
+
+<footer>
+  <span>This log lives only in this window. Closing the app clears it.</span>
+  <span><span id="autoclose" hidden>Closes by itself after each refresh. </span><span id="version"></span></span>
+</footer>
+
+<div id="banner" class="banner" role="alert" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.search).get("t") || "";
+let lines = [];
+let editing = false, lastState = null, editData = null;
+
+const ICON = {
+  ok: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.6l3.1 3 6.5-7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  error: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+};
+
+const mmss = (s) => { s = Math.max(0, s | 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const fmtSecs = (s) => s < 60 ? s + "s" : Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s";
+const plural = (n, one, many) => n === 1 ? one : many;
+
+function setNode(el, status) {
+  el.className = "node n-" + status;
+  el.innerHTML = status === "ok" ? ICON.ok : status === "error" ? ICON.error : "<i></i>";
+}
+
+function statusLine(s) {
+  if (s.closing) return [s.problems ? "Finished with problems. Closing." : "All done. Closing.", s.problems ? "bad" : "good"];
+  switch (s.phase) {
+    case "idle": return ["Starting", "busy"];
+    case "plex": return ["Asking Plex to scan all libraries", "busy"];
+    case "wait": return ["Waiting for Plex to finish scanning", "busy"];
+    case "tautulli": return ["Refreshing Tautulli libraries", "busy"];
+  }
+  if (s.problems === 0) return ["All libraries refreshed", "good"];
+  return ["Finished with " + s.problems + " " + plural(s.problems, "problem", "problems"), "bad"];
+}
+
+function render(s) {
+  lastState = s;
+  const [text, tone] = statusLine(s);
+  $("status").textContent = text;
+  $("status").dataset.tone = tone;
+  $("run").disabled = s.running || s.closing;
+  const counting = s.closeIn > 0 && !s.closing;
+  $("closing").hidden = !counting;
+  $("closing").textContent = counting ? "Closing in " + s.closeIn + "s" : "";
+  $("keep").hidden = !counting;
+
+  setNode($("node-plex"), s.plex.status);
+  setNode($("node-taut"), s.tautulli.status);
+  $("plex-detail").textContent = s.plex.detail || "Waiting to start";
+  $("plex-detail").dataset.tone = s.plex.status === "error" ? "bad" : "";
+  $("taut-detail").textContent = s.tautulli.detail || "";
+  $("taut-detail").dataset.tone = s.tautulli.status === "error" ? "bad" : "";
+
+  const total = s.waitTotal || 0;
+  const finished = s.waitStatus === "ok" || s.waitStatus === "skipped";
+  let pct = 0;
+  if (s.waitStatus === "running" && total) pct = (total - s.waitLeft) / total * 100;
+  if (finished) pct = 100;
+  $("fill").style.width = pct + "%";
+  $("fill").dataset.done = finished ? "1" : "";
+
+  const clock = $("clock");
+  clock.dataset.state = s.waitStatus;
+  clock.textContent = s.waitStatus === "running" ? mmss(s.waitLeft)
+    : s.waitStatus === "pending" ? mmss(total)
+    : s.waitStatus === "skipped" ? "Skipped" : "Done";
+  $("wait-text").textContent = {
+    pending: "Pause before Tautulli",
+    running: "left before Tautulli starts",
+    ok: "Waited " + mmss(total) + " for Plex",
+    skipped: "Went straight to Tautulli",
+  }[s.waitStatus] || "";
+  const skip = $("skip");
+  if (skip.hidden !== (s.waitStatus !== "running")) skip.disabled = false;
+  skip.hidden = s.waitStatus !== "running";
+
+  if (!editing) renderLibs(s);
+  else updateEditNote();
+}
+
+function renderLibs(s) {
+  const list = $("libs");
+  list.textContent = "";
+  let ok = 0;
+  for (const l of s.libs) {
+    if (l.status === "ok") ok++;
+    const li = document.createElement("li");
+    li.className = "lib s-" + l.status;
+    const g = document.createElement("span");
+    g.className = "glyph g-" + l.status;
+    if (l.status === "ok") g.innerHTML = ICON.ok;
+    if (l.status === "error" || l.status === "missing") g.innerHTML = ICON.error;
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = l.name;
+    name.title = l.name;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = {
+      pending: "", running: "Refreshing", ok: fmtSecs(l.secs),
+      error: l.err || "Failed", missing: "Not in Tautulli", skipped: "Skipped",
+    }[l.status] || "";
+    if (l.err) meta.title = l.err;
+    li.append(g, name, meta);
+    list.append(li);
+  }
+  const n = s.libs.length;
+  $("lib-count").textContent = (s.phase === "tautulli" || s.phase === "done")
+    ? ok + " of " + n + " refreshed" : String(n);
+}
+
+function addLine(l) {
+  lines.push(l);
+  const box = $("log");
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const d = document.createElement("div");
+  if (l.level === "sep") {
+    d.className = "ln sep";
+    d.textContent = l.msg;
+  } else {
+    d.className = "ln l-" + l.level;
+    const t = document.createElement("time");
+    t.textContent = l.ts;
+    const m = document.createElement("span");
+    m.textContent = l.msg;
+    d.append(t, m);
+  }
+  box.append(d);
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+
+function applyConfig(c) {
+  $("plex-host").textContent = c.plex;
+  $("taut-host").textContent = c.tautulli;
+  $("autoclose").hidden = !c.autoClose;
+  $("version").textContent = c.version ? "v" + c.version : "";
+}
+
+// ---- Library editor ----
+const TYPE = { movie: "Movies", show: "TV shows", artist: "Music", photo: "Photos" };
+
+function setEditing(on) {
+  editing = on;
+  $("edit").hidden = !on;
+  $("libs").hidden = on;
+  $("edit-btn").hidden = on;
+  $("lib-count").hidden = on;
+  if (!on && lastState) renderLibs(lastState);
+}
+
+async function openEdit() {
+  post("/api/keepopen");
+  setEditing(true);
+  editData = null;
+  $("save").disabled = true;
+  $("pick-count").textContent = "";
+  $("edit-note").hidden = true;
+  const body = $("edit-body");
+  $("edit").dataset.state = "loading";
+  body.innerHTML = '<p class="edit-msg">Getting libraries from Tautulli…</p>';
+  try {
+    const r = await fetch("/api/libraries", { headers: { "X-Token": token } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
+    editData = d;
+    $("edit").dataset.state = "ready";
+    renderEdit(d);
+  } catch (e) {
+    $("edit").dataset.state = "error";
+    body.textContent = "";
+    const p = document.createElement("div");
+    p.className = "edit-msg bad";
+    p.textContent = "Couldn't get the library list from Tautulli (" + e.message + "). Check that Tautulli is running at " + ($("taut-host").textContent || "its address") + ", then try again.";
+    const retry = document.createElement("button");
+    retry.className = "btn ghost small";
+    retry.textContent = "Try again";
+    retry.addEventListener("click", openEdit);
+    const wrap = document.createElement("div");
+    wrap.append(retry);
+    p.append(wrap);
+    body.append(p);
+  }
+}
+
+function renderEdit(d) {
+  const body = $("edit-body");
+  body.textContent = "";
+  for (const l of d.libraries) {
+    const row = document.createElement("label");
+    row.className = "pick";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = l.name;
+    input.checked = l.selected;
+    input.dataset.missing = l.missing ? "1" : "";
+    input.addEventListener("change", updatePickCount);
+    const box = document.createElement("span");
+    box.className = "box";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = l.name;
+    name.title = l.name;
+    const type = document.createElement("span");
+    type.className = "type" + (l.missing ? " bad" : "");
+    if (l.isNew) {
+      const b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = "New";
+      type.append(b);
+    }
+    type.append(document.createTextNode(l.missing ? "Not in Tautulli" : (TYPE[l.type] || l.type || "")));
+    row.append(input, box, name, type);
+    body.append(row);
+  }
+  $("include-new").checked = d.includeNew;
+  updatePickCount();
+  updateEditNote();
+}
+
+const picks = () => [...$("edit-body").querySelectorAll("input[type=checkbox]")];
+
+function updatePickCount() {
+  const all = picks();
+  const n = all.filter((i) => i.checked).length;
+  $("pick-count").textContent = n + " of " + all.length + " selected";
+  $("save").disabled = !editData || n === 0;
+}
+
+function updateEditNote() {
+  const note = $("edit-note");
+  let text = "";
+  if (editData && editData.fromFlag) text = "This run uses the -libraries option. Your saved choice applies when the app is started without it.";
+  else if (lastState && lastState.running) text = "Changes apply from the next run.";
+  note.textContent = text;
+  note.hidden = !text;
+}
+
+async function saveEdit() {
+  if (!editData) return;
+  const all = picks();
+  const body = {
+    selected: all.filter((i) => i.checked).map((i) => i.value),
+    all: all.filter((i) => !i.dataset.missing).map((i) => i.value),
+    includeNew: $("include-new").checked,
+  };
+  $("save").disabled = true;
+  try {
+    const r = await fetch("/api/libraries", {
+      method: "POST",
+      headers: { "X-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
+    setEditing(false);
+  } catch (e) {
+    const note = $("edit-note");
+    note.textContent = e.message;
+    note.hidden = false;
+    $("save").disabled = false;
+  }
+}
+
+$("edit-btn").addEventListener("click", openEdit);
+$("cancel").addEventListener("click", () => setEditing(false));
+$("save").addEventListener("click", saveEdit);
+$("pick-all").addEventListener("click", () => { picks().forEach((i) => { i.checked = true; }); updatePickCount(); });
+$("pick-none").addEventListener("click", () => { picks().forEach((i) => { i.checked = false; }); updatePickCount(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) setEditing(false); });
+
+let lostTimer;
+function connect() {
+  const es = new EventSource("/events?t=" + encodeURIComponent(token));
+  es.onopen = () => { clearTimeout(lostTimer); $("banner").hidden = true; };
+  es.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === "init") {
+      lines = [];
+      $("log").textContent = "";
+      applyConfig(m.config);
+      m.log.forEach(addLine);
+      render(m.state);
+    } else if (m.t === "state") {
+      render(m.state);
+      if (m.state.closing) setTimeout(() => window.close(), 1000);
+    } else if (m.t === "log") {
+      addLine(m.line);
+    }
+  };
+  es.onerror = () => {
+    clearTimeout(lostTimer);
+    lostTimer = setTimeout(() => {
+      $("banner").textContent = "Media Refresh has stopped. You can close this window.";
+      $("banner").hidden = false;
+    }, 2500);
+  };
+}
+
+async function post(path) {
+  try { await fetch(path, { method: "POST", headers: { "X-Token": token } }); } catch (_) {}
+}
+
+$("run").addEventListener("click", () => { $("run").disabled = true; post("/api/run"); });
+$("keep").addEventListener("click", () => { $("keep").hidden = true; post("/api/keepopen"); });
+$("skip").addEventListener("click", () => { $("skip").disabled = true; post("/api/skip"); });
+$("copy").addEventListener("click", async () => {
+  const text = lines.map((l) => l.level === "sep" ? "--- " + l.msg + " ---" : l.ts + "  " + l.msg).join("\r\n");
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  $("copy").textContent = "Copied";
+  setTimeout(() => { $("copy").textContent = "Copy log"; }, 1500);
+});
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".log")) e.preventDefault(); });
+
+connect();
+</script>
+</body>
+</html>

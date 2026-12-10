@@ -1,0 +1,27 @@
+// Windows resources: icon, manifest and version info.
+// @VER@ / @VER_COMMA@ are filled in from VERSION by build.sh.
+1 ICON "app.ico"
+1 24 "app.manifest"
+1 VERSIONINFO
+FILEVERSION @VER_COMMA@
+PRODUCTVERSION @VER_COMMA@
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Media Refresh"
+      VALUE "ProductName", "Media Refresh"
+      VALUE "FileVersion", "@VER@"
+      VALUE "ProductVersion", "@VER@"
+      VALUE "OriginalFilename", "MediaRefresh.exe"
+      VALUE "InternalName", "MediaRefresh"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,15 @@
+# Build output
+dist/
+build/
+*.exe
+
+# Your Plex token and Tautulli API key (see secrets.go.example)
+secrets.go
+
+# Saved library choices from running a local build
+MediaRefresh.settings.json
+
+# Test leftovers
+requests.log
+add_kids
+mr
