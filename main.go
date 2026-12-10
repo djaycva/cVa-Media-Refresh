@@ -23,10 +23,18 @@ var version = "dev"
 const (
 	defaultPlexURL     = "http://192.168.1.9:32400"
 	defaultTautulliURL = "http://192.168.1.9:8282"
-	defaultWaitSeconds = 120
+	defaultMaxWait     = 900 // smart wait: longest to wait for Plex to finish scanning
+	defaultFixedWait   = 120 // -fixed-wait: the old plain countdown
 
 	closeAfterOK       = 5  // seconds before closing when everything worked
 	closeAfterProblems = 15 // longer, so there's time to read what went wrong
+)
+
+// Smart-wait timing; variables so tests can shorten them.
+var (
+	scanPollEvery = 3 * time.Second   // how often Plex is asked
+	scanGrace     = 20 * time.Second  // how long to wait for a scan to show up
+	fallbackWait  = 120 * time.Second // fixed wait used if Plex can't be asked
 )
 
 var defaultLibraries = []string{
@@ -45,7 +53,8 @@ type Config struct {
 	PlexToken    string
 	TautulliURL  string
 	TautulliKey  string
-	Wait         int
+	Wait         int  // smart wait: the most to wait; fixed wait: how long to wait
+	FixedWait    bool // plain countdown instead of watching the Plex scan
 	Libraries    []string
 	LibsFromFlag bool // -libraries given: use it instead of the saved selection
 	AutoClose    bool
@@ -63,7 +72,8 @@ func parseFlags() (Config, error) {
 	fs.StringVar(&c.PlexToken, "plex-token", fc.PlexToken, "Plex token")
 	fs.StringVar(&c.TautulliURL, "tautulli-url", orDefault(fc.TautulliURL, defaultTautulliURL), "Tautulli base URL")
 	fs.StringVar(&c.TautulliKey, "tautulli-key", fc.TautulliKey, "Tautulli API key")
-	fs.IntVar(&c.Wait, "wait", defaultWaitSeconds, "Seconds to wait between the Plex and Tautulli refresh")
+	fs.IntVar(&c.Wait, "wait", defaultMaxWait, "Most seconds to wait for the Plex scan to finish (with -fixed-wait: seconds to wait; default 120)")
+	fs.BoolVar(&c.FixedWait, "fixed-wait", false, "Wait a fixed time instead of watching the Plex scan")
 	fs.StringVar(&libs, "libraries", "", "Comma-separated Tautulli library names for this run (overrides the saved selection)")
 	fs.BoolVar(&keepOpen, "keepopen", false, "Don't close the window after the refresh finishes")
 	fs.BoolVar(&legacyAutoClose, "autoclose", false, "No longer needed: closing after the refresh is now the default")
@@ -75,11 +85,18 @@ func parseFlags() (Config, error) {
 	c.AutoClose = !keepOpen
 	c.PlexURL = normalizeBase(c.PlexURL, "32400")
 	c.TautulliURL = normalizeBase(c.TautulliURL, "8181")
+	waitGiven := false
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "libraries" {
+		switch f.Name {
+		case "libraries":
 			c.LibsFromFlag = true
+		case "wait":
+			waitGiven = true
 		}
 	})
+	if c.FixedWait && !waitGiven {
+		c.Wait = defaultFixedWait
+	}
 	c.Libraries = splitLibs(libs)
 	if c.Wait < 0 {
 		c.Wait = 0

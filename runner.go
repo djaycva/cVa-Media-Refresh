@@ -77,6 +77,7 @@ func (r *Runner) run(skip chan struct{}) {
 		s.Problems = 0
 		s.Plex = Step{Status: "running", Detail: "Sending scan request"}
 		s.WaitTotal, s.WaitLeft, s.WaitStatus = cfg.Wait, cfg.Wait, "pending"
+		s.WaitMode, s.WaitElapsed, s.WaitDetail = waitModeOf(cfg), 0, ""
 		names := r.libNames()
 		s.Libs = pendingLibs(names)
 		s.Tautulli = Step{Status: "pending", Detail: libCount(len(names))}
@@ -89,8 +90,10 @@ func (r *Runner) run(skip chan struct{}) {
 
 	// 1. Plex
 	hub.Log("info", "Asking Plex to scan all libraries")
+	plexOK := true
 	if err := refreshPlex(cfg.PlexURL, cfg.PlexToken); err != nil {
 		problems++
+		plexOK = false
 		hub.Log("error", "Plex didn't accept the scan request: %v", err)
 		hub.Update(func(s *State) { s.Plex = Step{Status: "error", Detail: shortErr(err)}; s.Problems = problems })
 	} else {
@@ -99,40 +102,17 @@ func (r *Runner) run(skip chan struct{}) {
 	}
 
 	// 2. Wait
-	if cfg.Wait > 0 {
-		hub.Log("info", "Waiting %d %s for Plex to finish scanning", cfg.Wait, plural(cfg.Wait, "second", "seconds"))
-		hub.Update(func(s *State) { s.Phase = "wait"; s.WaitStatus = "running" })
-		skipped := false
-		t := time.NewTicker(time.Second)
-		end := time.Now().Add(time.Duration(cfg.Wait) * time.Second)
-	wait:
-		for {
-			select {
-			case <-skip:
-				skipped = true
-				break wait
-			case <-t.C:
-				left := int(time.Until(end).Round(time.Second).Seconds())
-				if left <= 0 {
-					break wait
-				}
-				hub.Update(func(s *State) { s.WaitLeft = left })
-			}
-		}
-		t.Stop()
-		if skipped {
-			hub.Log("info", "Wait skipped")
-		}
-		hub.Update(func(s *State) {
-			s.WaitLeft = 0
-			if skipped {
-				s.WaitStatus = "skipped"
-			} else {
-				s.WaitStatus = "ok"
-			}
-		})
-	} else {
-		hub.Update(func(s *State) { s.WaitStatus = "skipped"; s.WaitLeft = 0 })
+	switch {
+	case cfg.Wait <= 0:
+		hub.Update(func(s *State) { s.WaitStatus = "skipped"; s.WaitLeft = 0; s.WaitDetail = "No wait set" })
+	case !plexOK:
+		hub.Log("info", "Not waiting, as Plex isn't scanning")
+		hub.Update(func(s *State) { s.WaitStatus = "skipped"; s.WaitLeft = 0; s.WaitDetail = "Plex isn't scanning" })
+	case cfg.FixedWait:
+		r.waitFixed(time.Duration(cfg.Wait)*time.Second, skip,
+			fmt.Sprintf("Waiting %d %s for Plex to finish scanning", cfg.Wait, plural(cfg.Wait, "second", "seconds")))
+	default:
+		r.waitSmart(skip)
 	}
 
 	// 3. Tautulli
@@ -159,6 +139,88 @@ func (r *Runner) run(skip chan struct{}) {
 	} else {
 		hub.Log("warn", "Finished with %d %s", problems, plural(problems, "problem", "problems"))
 	}
+}
+
+// waitFixed is the old behaviour: a plain countdown. Also the fallback when
+// Plex can't be asked whether it's still scanning.
+func (r *Runner) waitFixed(d time.Duration, skip <-chan struct{}, msg string) {
+	hub := r.hub
+	secs := int(d.Round(time.Second).Seconds())
+	hub.Log("info", "%s", msg)
+	hub.Update(func(s *State) {
+		s.Phase, s.WaitStatus, s.WaitMode = "wait", "running", "fixed"
+		s.WaitTotal, s.WaitLeft, s.WaitDetail = secs, secs, ""
+	})
+	skipped := fixedWait(d, skip, func(left int) { hub.Update(func(s *State) { s.WaitLeft = left }) })
+	if skipped {
+		hub.Log("info", "Wait skipped")
+	}
+	hub.Update(func(s *State) {
+		s.WaitLeft = 0
+		if skipped {
+			s.WaitStatus = "skipped"
+		} else {
+			s.WaitStatus = "ok"
+		}
+	})
+}
+
+// waitSmart asks Plex every few seconds which libraries are still scanning
+// and finishes as soon as none are, or after cfg.Wait seconds at most.
+func (r *Runner) waitSmart(skip <-chan struct{}) {
+	cfg, hub := r.cfg, r.hub
+	max := time.Duration(cfg.Wait) * time.Second
+	hub.Log("info", "Watching Plex until it finishes scanning (at most %s)", fmtClock(max))
+	hub.Update(func(s *State) {
+		s.Phase, s.WaitStatus, s.WaitMode = "wait", "running", "smart"
+		s.WaitElapsed, s.WaitDetail = 0, scanningText(nil, false)
+	})
+	client := &http.Client{Timeout: 10 * time.Second}
+	var lastBusy string
+	w := scanWatch{
+		poll:     func() ([]string, error) { return plexScanning(client, cfg.PlexURL, cfg.PlexToken) },
+		tick:     time.Second,
+		every:    scanPollEvery,
+		grace:    scanGrace,
+		max:      max,
+		maxFails: 3,
+		update: func(elapsed time.Duration, busy []string, seen bool) {
+			if b := strings.Join(busy, ", "); b != lastBusy {
+				lastBusy = b
+				if b != "" {
+					hub.Log("info", "Plex is scanning: %s", b)
+				}
+			}
+			secs := int(elapsed.Round(time.Second).Seconds())
+			hub.Update(func(s *State) { s.WaitElapsed = secs; s.WaitDetail = scanningText(busy, seen) })
+		},
+	}
+	res, elapsed, err := w.watch(skip)
+	secs := int(elapsed.Round(time.Second).Seconds())
+
+	status, detail := "ok", ""
+	switch res {
+	case watchDone:
+		hub.Log("ok", "Plex finished scanning after %s", fmtClock(elapsed))
+		detail = "Plex finished scanning"
+	case watchQuick:
+		hub.Log("ok", "Plex finished scanning (nothing long-running to wait for)")
+		detail = "Plex finished scanning quickly"
+	case watchSkipped:
+		hub.Log("info", "Wait skipped")
+		status, detail = "skipped", "Went straight to Tautulli"
+	case watchTimeout:
+		hub.Log("warn", "Plex was still scanning after %s; going ahead with Tautulli anyway", fmtClock(elapsed))
+		status, detail = "timeout", "Still scanning; went ahead"
+	case watchFailed:
+		hub.Log("warn", "Couldn't ask Plex whether it's still scanning (%v)", err)
+		rest := fallbackWait - elapsed
+		if rest > 0 {
+			r.waitFixed(rest, skip, fmt.Sprintf("Waiting %s instead", fmtClock(rest)))
+			return
+		}
+	}
+	hub.Update(func(s *State) { s.WaitStatus, s.WaitDetail, s.WaitElapsed = status, detail, secs })
 }
 
 // libNames is the list to show before Tautulli is asked: the -libraries

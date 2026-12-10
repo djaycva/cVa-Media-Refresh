@@ -121,7 +121,7 @@ svg { display: block; }
 .host { margin: 1px 0 0; color: var(--faint); font-size: 12px; }
 .clock { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--gold); font-variant-numeric: tabular-nums; }
 .clock[data-state="pending"] { color: var(--faint); }
-.clock[data-state="ok"], .clock[data-state="skipped"] { color: var(--muted); font-size: 18px; line-height: 1.85; }
+.clock[data-state="ok"], .clock[data-state="skipped"], .clock[data-state="timeout"] { color: var(--muted); font-size: 18px; line-height: 1.85; }
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 
 .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
@@ -326,8 +326,8 @@ footer {
         <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></div>
         <div>
           <h3>Wait for Plex</h3>
-          <span id="clock" class="clock" data-state="pending">2:00</span>
-          <p id="wait-text" class="detail">Pause before Tautulli</p>
+          <span id="clock" class="clock" data-state="pending">Auto</span>
+          <p id="wait-text" class="detail">Waits until Plex finishes scanning</p>
         </div>
         <div class="side">
           <span id="mark-wait" class="mark"></span>
@@ -473,27 +473,46 @@ function render(s) {
   $("plex-detail").dataset.tone = s.plex.status === "error" ? "bad" : "";
   $("bar-plex").style.width = (s.plex.status === "ok" || s.plex.status === "error") ? "100%" : "0";
 
-  // Wait card
+  // Wait card: "smart" watches the Plex scan (clock counts up),
+  // "fixed" is a plain countdown (also the fallback if Plex can't be asked).
   const total = s.waitTotal || 0;
-  const finished = s.waitStatus === "ok" || s.waitStatus === "skipped";
+  const smart = s.waitMode === "smart";
+  const finished = s.waitStatus === "ok" || s.waitStatus === "skipped" || s.waitStatus === "timeout";
   let pct = 0;
-  if (s.waitStatus === "running" && total) pct = (total - s.waitLeft) / total * 100;
+  if (s.waitStatus === "running" && total && !smart) pct = (total - s.waitLeft) / total * 100;
   if (finished) pct = 100;
   const wait = $("card-wait");
   wait.dataset.state = finished ? "ok" : s.waitStatus;
+  wait.dataset.indeterminate = (smart && s.waitStatus === "running") ? "1" : "";
   setMark($("mark-wait"), finished ? "ok" : (s.waitStatus === "running" ? "running" : ""));
   $("fill").style.width = pct + "%";
   const clock = $("clock");
   clock.dataset.state = s.waitStatus;
-  clock.textContent = s.waitStatus === "running" ? mmss(s.waitLeft)
-    : s.waitStatus === "pending" ? mmss(total)
-    : s.waitStatus === "skipped" ? "Skipped" : "Done";
-  $("wait-text").textContent = {
-    pending: "Pause before Tautulli",
-    running: "left before Tautulli starts",
-    ok: "Waited " + mmss(total) + " for Plex",
-    skipped: "Went straight to Tautulli",
-  }[s.waitStatus] || "";
+  let clockText, waitText;
+  if (smart) {
+    clockText = {
+      pending: "Auto", running: mmss(s.waitElapsed), ok: "Done",
+      skipped: "Skipped", timeout: "Went ahead",
+    }[s.waitStatus];
+    waitText = s.waitStatus === "pending" ? "Waits until Plex finishes scanning"
+      : (s.waitStatus === "ok" || s.waitStatus === "timeout") && s.waitElapsed
+        ? s.waitDetail + " (" + mmss(s.waitElapsed) + ")"
+        : s.waitDetail;
+  } else {
+    clockText = s.waitStatus === "running" ? mmss(s.waitLeft)
+      : s.waitStatus === "pending" ? mmss(total)
+      : s.waitStatus === "skipped" ? "Skipped" : "Done";
+    waitText = s.waitDetail || {
+      pending: "Pause before Tautulli",
+      running: "left before Tautulli starts",
+      ok: "Waited " + mmss(total) + " for Plex",
+      skipped: "Went straight to Tautulli",
+    }[s.waitStatus];
+  }
+  clock.textContent = clockText || "";
+  $("wait-text").textContent = waitText || "";
+  $("wait-text").title = waitText || "";
+  $("wait-text").dataset.tone = s.waitStatus === "timeout" ? "bad" : "";
   const skip = $("skip");
   if (skip.hidden !== (s.waitStatus !== "running")) skip.disabled = false;
   skip.hidden = s.waitStatus !== "running";

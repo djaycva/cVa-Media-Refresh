@@ -22,18 +22,21 @@ type LibState struct {
 }
 
 type State struct {
-	Phase      string     `json:"phase"` // idle, plex, wait, tautulli, done
-	Running    bool       `json:"running"`
-	Run        int        `json:"run"`
-	Plex       Step       `json:"plex"`
-	WaitTotal  int        `json:"waitTotal"`
-	WaitLeft   int        `json:"waitLeft"`
-	WaitStatus string     `json:"waitStatus"` // pending, running, ok, skipped
-	Tautulli   Step       `json:"tautulli"`
-	Libs       []LibState `json:"libs"`
-	Problems   int        `json:"problems"`
-	CloseIn    int        `json:"closeIn"` // seconds until the window closes (0 = not counting down)
-	Closing    bool       `json:"closing"`
+	Phase       string     `json:"phase"` // idle, plex, wait, tautulli, done
+	Running     bool       `json:"running"`
+	Run         int        `json:"run"`
+	Plex        Step       `json:"plex"`
+	WaitTotal   int        `json:"waitTotal"`
+	WaitLeft    int        `json:"waitLeft"`
+	WaitStatus  string     `json:"waitStatus"`  // pending, running, ok, skipped, timeout
+	WaitMode    string     `json:"waitMode"`    // smart (watch the Plex scan) or fixed (countdown)
+	WaitElapsed int        `json:"waitElapsed"` // smart: seconds waited so far
+	WaitDetail  string     `json:"waitDetail"`  // smart: what Plex is doing
+	Tautulli    Step       `json:"tautulli"`
+	Libs        []LibState `json:"libs"`
+	Problems    int        `json:"problems"`
+	CloseIn     int        `json:"closeIn"` // seconds until the window closes (0 = not counting down)
+	Closing     bool       `json:"closing"`
 }
 
 type LogLine struct {
@@ -68,10 +71,17 @@ func NewHub(c Config, libs []string) *Hub {
 			AutoClose: c.AutoClose, LibsFromFlag: c.LibsFromFlag, Version: version},
 		clients: map[chan []byte]struct{}{},
 	}
-	h.state = State{Phase: "idle", WaitTotal: c.Wait, WaitLeft: c.Wait, WaitStatus: "pending",
+	h.state = State{Phase: "idle", WaitTotal: c.Wait, WaitLeft: c.Wait, WaitStatus: "pending", WaitMode: waitModeOf(c),
 		Plex: Step{Status: "pending"}, Tautulli: Step{Status: "pending", Detail: libCount(len(libs))},
 		Libs: pendingLibs(libs)}
 	return h
+}
+
+func waitModeOf(c Config) string {
+	if c.FixedWait {
+		return "fixed"
+	}
+	return "smart"
 }
 
 func (h *Hub) broadcastLocked(v any) {
