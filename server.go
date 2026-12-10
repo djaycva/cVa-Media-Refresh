@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"path"
+	"strings"
 	"time"
 )
 
-//go:embed ui/index.html ui/icon.png
+//go:embed ui/index.html ui/icon.png ui/fonts/*.woff2
 var uiFiles embed.FS
 
 // startServer serves the UI on a random loopback port. A random token in the
@@ -45,6 +47,17 @@ func startServer(cfg Config, hub *Hub, runner *Runner, store *Store, closer *Aut
 		img, _ := uiFiles.ReadFile("ui/icon.png")
 		w.Header().Set("Content-Type", "image/png")
 		w.Write(img)
+	})
+	mux.HandleFunc("/fonts/", func(w http.ResponseWriter, r *http.Request) {
+		name := path.Base(r.URL.Path)
+		data, err := uiFiles.ReadFile("ui/fonts/" + name)
+		if err != nil || !strings.HasSuffix(name, ".woff2") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "font/woff2")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(data)
 	})
 	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) {
 		if !authed(r) {

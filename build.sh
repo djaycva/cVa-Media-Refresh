@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/MediaRefresh.exe and dist/MediaRefresh-Setup-<version>.exe
+# Builds dist/MediaRefresh.exe and dist/cVaMediaRefresh-Setup-<version>.exe
 # from Linux or WSL. Also refreshes the icon/version resources from VERSION.
 #
 # Needs: Go 1.22+, llvm-windres (or x86_64-w64-mingw32-windres), makensis (NSIS 3)
@@ -8,10 +8,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
-if [ ! -f secrets.go ]; then
-  echo "secrets.go is missing: copy secrets.go.example to secrets.go and add your Plex token and Tautulli API key." >&2
-  exit 1
-fi
 IFS=. read -r MAJ MIN PAT <<< "$VERSION"
 
 mkdir -p build dist
@@ -36,7 +32,7 @@ echo "Built dist/MediaRefresh.exe (${VERSION})"
 # 3. The installer
 if command -v makensis >/dev/null; then
   makensis -V2 -DVERSION="${VERSION}" installer/MediaRefresh.nsi
-  echo "Built dist/MediaRefresh-Setup-${VERSION}.exe"
+  echo "Built dist/cVaMediaRefresh-Setup-${VERSION}.exe"
 else
   echo "makensis not found; skipped the installer." >&2
 fi

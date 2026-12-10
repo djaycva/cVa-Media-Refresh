@@ -18,8 +18,8 @@ import (
 // version is set at build time with -ldflags "-X main.version=..."
 var version = "dev"
 
-// Defaults. All can be overridden with flags. The Plex token and Tautulli
-// API key live in secrets.go, which is kept out of git.
+// Defaults. Setup writes the real addresses and keys to config.ini (see
+// config.go); command-line options override both.
 const (
 	defaultPlexURL     = "http://192.168.1.9:32400"
 	defaultTautulliURL = "http://192.168.1.9:8282"
@@ -58,10 +58,11 @@ func parseFlags() (Config, error) {
 	fs := flag.NewFlagSet("MediaRefresh", flag.ContinueOnError)
 	var usage bytes.Buffer
 	fs.SetOutput(&usage)
-	fs.StringVar(&c.PlexURL, "plex-url", defaultPlexURL, "Plex server base URL")
-	fs.StringVar(&c.PlexToken, "plex-token", defaultPlexToken, "Plex token")
-	fs.StringVar(&c.TautulliURL, "tautulli-url", defaultTautulliURL, "Tautulli base URL")
-	fs.StringVar(&c.TautulliKey, "tautulli-key", defaultTautulliKey, "Tautulli API key")
+	fc := loadFileConfig()
+	fs.StringVar(&c.PlexURL, "plex-url", orDefault(fc.PlexURL, defaultPlexURL), "Plex server base URL")
+	fs.StringVar(&c.PlexToken, "plex-token", fc.PlexToken, "Plex token")
+	fs.StringVar(&c.TautulliURL, "tautulli-url", orDefault(fc.TautulliURL, defaultTautulliURL), "Tautulli base URL")
+	fs.StringVar(&c.TautulliKey, "tautulli-key", fc.TautulliKey, "Tautulli API key")
 	fs.IntVar(&c.Wait, "wait", defaultWaitSeconds, "Seconds to wait between the Plex and Tautulli refresh")
 	fs.StringVar(&libs, "libraries", "", "Comma-separated Tautulli library names for this run (overrides the saved selection)")
 	fs.BoolVar(&keepOpen, "keepopen", false, "Don't close the window after the refresh finishes")
@@ -72,6 +73,8 @@ func parseFlags() (Config, error) {
 		return c, fmt.Errorf("%v\n\n%s", err, usage.String())
 	}
 	c.AutoClose = !keepOpen
+	c.PlexURL = normalizeBase(c.PlexURL, "32400")
+	c.TautulliURL = normalizeBase(c.TautulliURL, "8181")
 	fs.Visit(func(f *flag.Flag) {
 		if f.Name == "libraries" {
 			c.LibsFromFlag = true
@@ -97,7 +100,7 @@ func splitLibs(s string) []string {
 func main() {
 	cfg, err := parseFlags()
 	if err != nil {
-		fatal("Media Refresh: invalid options", err.Error())
+		fatal("cVa Media Refresh: invalid options", err.Error())
 	}
 
 	store := LoadStore()
@@ -108,7 +111,7 @@ func main() {
 
 	url, err := startServer(cfg, hub, runner, store, closer)
 	if err != nil {
-		fatal("Media Refresh", "Could not start the app: "+err.Error())
+		fatal("cVa Media Refresh", "Could not start the app: "+err.Error())
 	}
 
 	closeUI, uiLaunched := openUI(url)

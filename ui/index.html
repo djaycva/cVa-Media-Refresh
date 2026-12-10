@@ -3,24 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Media Refresh</title>
+<title>cVa Media Refresh</title>
 <link rel="icon" href="/icon.png">
 <style>
+/* Open Sans, bundled (SIL OFL 1.1, see fonts/OFL.txt) */
+@font-face { font-family: "Open Sans"; src: url(/fonts/OpenSans-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url(/fonts/OpenSans-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url(/fonts/OpenSans-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+/* Palette taken from Tautulli's own stylesheet so it feels like home. */
 :root {
-  --bg: #192030;
-  --pane: #1f2738;
-  --well: #151b28;
-  --line: #2f3a4f;
-  --line-soft: #273044;
-  --text: #e7ebf3;
-  --muted: #8e98ad;
-  --faint: #5f6a80;
-  --amber: #f3b13c;
-  --sea: #4fc4a0;
-  --coral: #ee6b73;
-  --ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --bg: #1f1f1f;
+  --nav: #000;
+  --card: #282828;
+  --card-head: #2c2c2c;
+  --line: #3d3d3d;
+  --hair: rgba(255, 255, 255, .1);
+  --well: #1a1a1a;
+  --text: #eee;
+  --muted: #999;
+  --faint: #777;
+  --gold: #f9be03;
+  --orange: #cc7b19;
+  --orange-hi: #e59029;
+  --link: #e9a049;
+  --ok: #5cb85c;
+  --bad: #d9534f;
+  --bad-text: #ec7a76;
+  --warn: #eb8600;
+  --font: "Open Sans", Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -28,286 +40,368 @@ html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 var(--ui);
-  -webkit-font-smoothing: antialiased;
+  font: 13px/1.5 var(--font);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 26px;
-  padding: 24px 28px 14px;
   overflow: hidden;
   user-select: none;
 }
-::selection { background: rgba(243, 177, 60, .35); }
+::selection { background: rgba(249, 190, 3, .35); }
 button { font: inherit; }
-:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+svg { display: block; }
 
-/* Header */
-.top { display: flex; align-items: center; gap: 14px; }
-.logo { width: 40px; height: 40px; border-radius: 10px; }
-.title h1 { margin: 0; font: 600 20px/1.2 var(--display); letter-spacing: -.01em; }
-.status { margin: 2px 0 0; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.status[data-tone]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
-.status[data-tone="busy"]::before { background: var(--amber); }
-.status[data-tone="good"]::before { background: var(--sea); }
-.status[data-tone="bad"]::before { background: var(--coral); }
-.actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.closing { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* ---- Navbar ---- */
+.navbar {
+  display: flex; align-items: center; gap: 14px;
+  height: 58px; padding: 0 20px;
+  background: var(--nav); box-shadow: 0 0 0 3px rgba(0, 0, 0, .2);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { width: 30px; height: 30px; border-radius: 6px; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.brand h1 b { color: var(--gold); font-weight: 700; }
+.status {
+  margin: 0 0 0 6px; padding-left: 16px; border-left: 1px solid #333;
+  color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.status[data-tone="busy"]::before { background: var(--gold); }
+.status[data-tone="good"]::before { background: var(--ok); }
+.status[data-tone="bad"]::before { background: var(--bad); }
+.actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.closing { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; white-space: nowrap; }
 
+/* ---- Buttons (Tautulli btn-bright / btn-dark) ---- */
 .btn {
-  border: 1px solid transparent; border-radius: 8px; padding: 8px 18px;
-  font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s;
+  border: 1px solid transparent; border-radius: 3px; padding: 6px 14px;
+  font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: background-color .12s, color .12s;
 }
-.btn.primary { background: var(--amber); color: #2a1d04; }
-.btn.primary:hover:not(:disabled) { background: #f7c260; }
-.btn.primary:disabled { background: var(--line-soft); color: var(--faint); cursor: default; }
-.btn.ghost { background: transparent; border-color: var(--line); color: var(--text); font-weight: 500; }
-.btn.ghost:hover:not(:disabled) { background: var(--line-soft); }
-.btn.small { padding: 4px 12px; font-size: 13px; border-radius: 7px; }
-.btn:disabled { opacity: .7; }
+.btn-bright { background: var(--orange); color: var(--text); box-shadow: inset 0 1px 0 #e7993b; }
+.btn-bright:hover:not(:disabled) { background: var(--orange-hi); }
+.btn-bright:disabled { background: #333; color: #777; box-shadow: none; cursor: default; }
+.btn-dark { background: #3b3b3b; color: #d7d7d7; }
+.btn-dark:hover:not(:disabled) { background: #333; color: var(--text); border-color: #444; }
+.btn-dark:disabled { background: #333; color: #777; cursor: default; }
+.btn-sm { padding: 3px 10px; font-size: 12px; }
+.link { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font-size: 12.5px; }
+.link:hover { text-decoration: underline; }
 
-/* Progress track: the one loud element */
-.track {
-  display: grid;
-  grid-template-columns: minmax(150px, 230px) 1fr minmax(150px, 230px);
-  grid-template-rows: 40px auto;
-  row-gap: 14px;
-  padding: 4px 4px 0;
-}
-.rail {
-  grid-row: 1; grid-column: 1 / -1; align-self: center;
-  height: 4px; margin: 0 20px; border-radius: 2px;
-  background: var(--line); overflow: hidden;
-}
-.fill { height: 100%; width: 0; background: var(--amber); transition: width 1s linear, background-color .4s; }
-.fill[data-done="1"] { background: var(--sea); }
-.node {
-  grid-row: 1; z-index: 1; width: 40px; height: 40px; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--bg); border: 2px solid var(--line);
-}
-.node i { display: block; width: 10px; height: 10px; border-radius: 50%; }
-.node svg { width: 18px; height: 18px; }
-.n-running { border-color: var(--amber); animation: pulse 1.8s ease-out infinite; }
-.n-running i { background: var(--amber); }
-.n-ok { background: var(--sea); border-color: var(--sea); color: #0d2a21; }
-.n-error { background: var(--coral); border-color: var(--coral); color: #3b0e13; }
-@keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(243, 177, 60, .5); }
-  100% { box-shadow: 0 0 0 14px rgba(243, 177, 60, 0); }
-}
-#node-plex { grid-column: 1; justify-self: start; }
-#node-taut { grid-column: 3; justify-self: end; }
-
-.lab { grid-row: 2; display: flex; flex-direction: column; gap: 2px; }
-#lab-plex { grid-column: 1; }
-#lab-taut { grid-column: 3; text-align: right; align-items: flex-end; }
-.lab strong { font: 600 16px/1.3 var(--display); }
-.detail { color: var(--muted); }
-.detail[data-tone="bad"] { color: var(--coral); }
-.host { color: var(--faint); font-size: 12px; }
-
-.wait { grid-row: 2; grid-column: 2; text-align: center; display: flex; flex-direction: column; align-items: center; margin-top: -6px; }
-.clock {
-  font: 600 52px/1 var(--display); letter-spacing: -.02em;
-  font-variant-numeric: tabular-nums; color: var(--text);
-}
-.clock[data-state="pending"] { color: var(--faint); }
-.clock[data-state="ok"], .clock[data-state="skipped"] { color: var(--muted); font-size: 28px; line-height: 52px; }
-.wait-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; color: var(--muted); min-height: 28px; }
-
-/* Panes */
-.panes { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 18px; min-height: 0; }
-.pane {
-  background: var(--pane); border: 1px solid var(--line-soft); border-radius: 12px;
-  display: flex; flex-direction: column; min-height: 0;
-}
-.pane-head {
+/* ---- Sections ---- */
+.section-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 11px 12px 11px 16px; border-bottom: 1px solid var(--line-soft); min-height: 50px;
+  margin: 0 0 9px; min-height: 26px;
 }
-.pane-head h2 { margin: 0; font: 600 14px/1.3 var(--ui); }
-.count { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.section-head h2 { margin: 0; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.count { color: var(--muted); font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
 
-#libs { list-style: none; margin: 0; padding: 6px 0; overflow: auto; }
-.lib { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 16px; }
-.lib .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib .meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; }
-.lib.s-pending .name, .lib.s-skipped .name { color: var(--muted); }
-.lib.s-running { background: rgba(243, 177, 60, .07); }
-.lib.s-running .meta { color: var(--amber); }
-.lib.s-error .meta, .lib.s-missing .meta { color: var(--coral); }
-.glyph { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; }
-.glyph svg { width: 11px; height: 11px; }
+.activity-wrap { padding: 20px 20px 0; }
+.activity { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+/* Activity cards, after Tautulli's "now playing" cards */
+.card {
+  background: var(--card); border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.step .body { flex: 1; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; padding: 14px 14px 13px; align-items: start; }
+.step-icon {
+  width: 46px; height: 46px; border-radius: 3px; display: grid; place-items: center;
+  background: var(--well); color: var(--faint); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+.step-icon svg { width: 24px; height: 24px; }
+.step[data-state="running"] .step-icon { color: var(--gold); }
+.step[data-state="ok"] .step-icon { color: var(--text); }
+.step[data-state="error"] .step-icon { color: var(--bad-text); }
+.step h3 { margin: 0 0 1px; font-size: 14px; font-weight: 700; }
+.detail { margin: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail[data-tone="bad"] { color: var(--bad-text); }
+.host { margin: 1px 0 0; color: var(--faint); font-size: 12px; }
+.clock { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--gold); font-variant-numeric: tabular-nums; }
+.clock[data-state="pending"] { color: var(--faint); }
+.clock[data-state="ok"], .clock[data-state="skipped"] { color: var(--muted); font-size: 18px; line-height: 1.85; }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+.mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
+.mark svg { width: 13px; height: 13px; }
+.mark.m-running { border: 2px solid rgba(249, 190, 3, .25); border-top-color: var(--gold); animation: spin .9s linear infinite; }
+.mark.m-ok { background: var(--ok); color: #fff; }
+.mark.m-error { background: var(--bad); color: #fff; }
+
+/* 5px progress bar, Tautulli style */
+.bar { height: 5px; background: #111; }
+.bar-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(to bottom, #fbb450, #f89406);
+  transition: width .6s ease;
+}
+.step[data-state="running"][data-indeterminate="1"] .bar-fill {
+  width: 100%;
+  background-image: linear-gradient(45deg, rgba(255,255,255,.18) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.18) 75%, transparent 75%, transparent),
+                    linear-gradient(to bottom, #fbb450, #f89406);
+  background-size: 20px 20px, auto;
+  animation: stripes 1s linear infinite;
+}
+.step[data-state="error"] .bar-fill { background: var(--bad); }
+@keyframes stripes { from { background-position: 20px 0, 0 0; } to { background-position: 0 0, 0 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- Panels with tables ---- */
+.panels {
+  display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 14px;
+  min-height: 0; padding: 22px 20px 0;
+}
+.panel { display: flex; flex-direction: column; min-height: 0; }
+.table-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--card-head); border-bottom: 1px solid var(--line);
+  text-align: left; font-weight: 700; font-size: 12.5px; padding: 8px 12px; color: var(--text);
+}
+.grid td { padding: 7px 12px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .035); }
+.grid tbody tr:nth-child(even) { background: rgba(255, 255, 255, .010); }
+.grid tbody tr:hover { background: rgba(255, 255, 255, .075); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Libraries */
+.c-icon { width: 36px; padding-right: 0 !important; color: var(--faint); }
+.c-icon svg { width: 17px; height: 17px; }
+.c-time { width: 56px; }
+.c-status { width: 132px; }
+.lib .st { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; }
+.lib .st span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.lib .glyph { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.lib .glyph svg { width: 9px; height: 9px; }
 .g-pending { border: 1.5px solid var(--faint); }
 .g-skipped { border: 1.5px dashed var(--faint); }
-.g-running { border: 2px solid rgba(243, 177, 60, .25); border-top-color: var(--amber); animation: spin .9s linear infinite; }
-.g-ok { background: var(--sea); color: #0d2a21; }
-.g-error, .g-missing { background: var(--coral); color: #3b0e13; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.g-running { border: 2px solid rgba(249, 190, 3, .25); border-top-color: var(--gold); animation: spin .9s linear infinite; }
+.g-ok { background: var(--ok); color: #fff; }
+.g-error, .g-missing { background: var(--bad); color: #fff; }
+.lib.s-pending .st, .lib.s-skipped .st, .lib.s-pending .name, .lib.s-skipped .name { color: var(--muted); }
+.lib.s-running { background: rgba(249, 190, 3, .08) !important; }
+.lib.s-running .st { color: var(--gold); }
+.lib.s-error .st, .lib.s-missing .st { color: var(--bad-text); }
+.lib .num { color: var(--muted); }
+
+/* Log, after Tautulli's Logs page */
+.c-time-log { width: 96px; }
+.c-level { width: 78px; }
+.log-table td { font-size: 12.5px; padding: 5px 12px; white-space: normal; word-break: break-word; }
+.log-table .t { font-family: var(--mono); color: var(--faint); white-space: nowrap; }
+.lvl { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+.l-ok .lvl { color: var(--ok); }
+.l-warn .lvl { color: var(--warn); }
+.l-error .lvl { color: var(--bad-text); }
+.l-error .msg { color: var(--bad-text); }
+.ln.sep td { text-align: center; color: var(--muted); font-size: 12px; font-weight: 600; background: var(--card-head); }
+.log-empty td { color: var(--faint); }
 
 /* Library editor */
 .edit { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.edit[hidden], #libs[hidden] { display: none; }
+.edit[hidden], .scroll[hidden] { display: none; }
 .edit-bar {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 8px 16px; color: var(--muted); font-size: 12.5px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--card-head); border-bottom: 1px solid var(--line);
+  color: var(--muted); font-size: 12.5px;
 }
 .edit-bar-actions { display: flex; gap: 12px; }
-.link { background: none; border: 0; padding: 0; color: var(--amber); cursor: pointer; font-size: 12.5px; }
-.link:hover { text-decoration: underline; }
-.edit-body { flex: 1; min-height: 0; overflow: auto; padding: 0 0 6px; }
-.edit-msg { padding: 8px 16px; color: var(--muted); }
-.edit-msg.bad { color: var(--coral); }
+.edit-body { flex: 1; min-height: 0; overflow: auto; }
+.edit-msg { padding: 12px; color: var(--muted); margin: 0; }
+.edit-msg.bad { color: var(--bad-text); }
 .edit-msg .btn { margin-top: 10px; }
 .pick {
-  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 7px 16px; cursor: pointer;
+  display: grid; grid-template-columns: 16px 20px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 7px 12px; cursor: pointer;
 }
-.pick:hover { background: rgba(255, 255, 255, .03); }
+.pick:nth-child(odd) { background: rgba(255, 255, 255, .035); }
+.pick:nth-child(even) { background: rgba(255, 255, 255, .010); }
+.pick:hover { background: rgba(255, 255, 255, .075); }
 .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pick .box {
-  width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--faint);
-  display: grid; place-items: center; transition: background-color .12s, border-color .12s;
+  width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #666; background: var(--well);
+  display: grid; place-items: center;
 }
 .pick .box::after {
-  content: ""; width: 5px; height: 9px; margin-top: -2px;
-  border: solid #2a1d04; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0;
+  content: ""; width: 4px; height: 8px; margin-top: -2px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0;
 }
-.pick input:checked + .box { background: var(--amber); border-color: var(--amber); }
+.pick input:checked + .box { background: var(--orange); border-color: var(--orange); }
 .pick input:checked + .box::after { opacity: 1; }
-.pick input:focus-visible + .box { outline: 2px solid var(--amber); outline-offset: 2px; }
+.pick input:focus-visible + .box { outline: 2px solid var(--link); outline-offset: 2px; }
+.pick .ticon { color: var(--faint); }
+.pick .ticon svg { width: 16px; height: 16px; }
 .pick .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick input:not(:checked) ~ .name { color: var(--muted); }
 .pick .type { color: var(--faint); font-size: 12px; display: flex; gap: 8px; align-items: center; }
-.pick .type.bad { color: var(--coral); }
-.badge { color: var(--amber); border: 1px solid rgba(243, 177, 60, .5); border-radius: 5px; padding: 0 6px; font-size: 11.5px; }
+.pick .type.bad { color: var(--bad-text); }
+.badge { color: var(--gold); border: 1px solid rgba(249, 190, 3, .55); border-radius: 3px; padding: 0 5px; font-size: 11px; font-weight: 600; }
 .switch-row {
   display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
-  padding: 12px 16px; border-top: 1px solid var(--line-soft); cursor: pointer;
+  padding: 11px 12px; border-top: 1px solid var(--line); background: var(--card-head); cursor: pointer;
 }
 .switch-row small { display: block; color: var(--faint); font-size: 12px; margin-top: 1px; }
 .switch {
-  appearance: none; margin: 1px 0 0; width: 34px; height: 20px; border-radius: 10px;
-  background: var(--line); position: relative; cursor: pointer; transition: background-color .15s;
+  appearance: none; margin: 1px 0 0; width: 34px; height: 18px; border-radius: 9px;
+  background: #444; position: relative; cursor: pointer;
 }
 .switch::before {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
-  border-radius: 50%; background: var(--text); transition: transform .15s;
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  border-radius: 50%; background: #ccc; transition: transform .15s;
 }
-.switch:checked { background: var(--amber); }
-.switch:checked::before { transform: translateX(14px); background: #2a1d04; }
+.switch:checked { background: var(--orange); }
+.switch:checked::before { transform: translateX(16px); background: #fff; }
 .edit:not([data-state="ready"]) .edit-bar,
 .edit:not([data-state="ready"]) .switch-row,
 .edit:not([data-state="ready"]) #save { display: none; }
-.edit-note { margin: 0; padding: 0 16px 8px; color: var(--muted); font-size: 12.5px; }
-.edit-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line-soft); }
+.edit-note { margin: 0; padding: 8px 12px 0; color: var(--muted); font-size: 12.5px; background: var(--card-head); }
+.edit-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; background: var(--card-head); border-top: 1px solid var(--line); }
 
-.log {
-  flex: 1; min-height: 0; overflow: auto; padding: 10px 0 14px;
-  background: var(--well); border-radius: 0 0 11px 11px;
-  font: 12.5px/1.7 var(--mono); user-select: text;
+footer {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 10px 20px 12px; color: var(--faint); font-size: 12px;
 }
-.ln { display: grid; grid-template-columns: 74px minmax(0, 1fr); padding: 0 16px; white-space: pre-wrap; word-break: break-word; }
-.ln time { color: var(--faint); }
-.l-ok span { color: var(--sea); }
-.l-warn span { color: var(--amber); }
-.l-error span { color: var(--coral); }
-.ln.sep { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 10px 0 6px; font-family: var(--ui); font-size: 12px; }
-.ln.sep::before, .ln.sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.log:empty::after { content: "Nothing yet."; color: var(--faint); padding: 0 16px; }
-
-footer { color: var(--faint); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; }
 
 .banner {
-  position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%);
-  background: var(--pane); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 16px; box-shadow: 0 10px 30px rgba(5, 8, 15, .5);
+  position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%);
+  background: #323232; border: 1px solid #1c1c1c; border-radius: 3px;
+  padding: 10px 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
 }
 
-::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #555; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-@media (max-width: 760px) {
-  body { height: auto; min-height: 100%; padding: 18px 16px 12px; gap: 20px; overflow: auto; grid-template-rows: auto auto auto auto; }
-  .track { grid-template-columns: 110px 1fr 110px; }
-  .clock { font-size: 40px; }
-  .panes { grid-template-columns: 1fr; }
-  .log { min-height: 260px; }
+@media (max-width: 820px) {
+  body { height: auto; min-height: 100%; overflow: auto; grid-template-rows: auto auto auto auto; }
+  .status { display: none; }
+  .activity { grid-template-columns: 1fr; }
+  .panels { grid-template-columns: 1fr; }
+  .scroll { max-height: none; }
+  .log-scroll { min-height: 260px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .n-running, .g-running { animation: none; }
-  .fill, .btn, .switch, .switch::before, .pick .box { transition: none; }
+  .mark.m-running, .g-running, .step[data-state="running"][data-indeterminate="1"] .bar-fill { animation: none; }
+  .bar-fill, .btn, .switch::before { transition: none; }
 }
 </style>
 </head>
 <body>
-<header class="top">
-  <img class="logo" src="/icon.png" alt="">
-  <div class="title">
-    <h1>Media Refresh</h1>
-    <p id="status" class="status" role="status" aria-live="polite">Starting</p>
+<header class="navbar">
+  <div class="brand">
+    <img src="/icon.png" alt="">
+    <h1><b>cVa</b> Media Refresh</h1>
   </div>
+  <p id="status" class="status" role="status" aria-live="polite">Starting</p>
   <div class="actions">
     <span id="closing" class="closing" hidden></span>
-    <button id="keep" class="btn ghost" hidden>Keep open</button>
-    <button id="run" class="btn primary" disabled>Run again</button>
+    <button id="keep" class="btn btn-dark" hidden>Keep open</button>
+    <button id="run" class="btn btn-bright" disabled>Run again</button>
   </div>
 </header>
 
-<section class="track" aria-label="Progress">
-  <div class="rail"><div id="fill" class="fill"></div></div>
-  <div id="node-plex" class="node"><i></i></div>
-  <div id="node-taut" class="node"><i></i></div>
-  <div id="lab-plex" class="lab">
-    <strong>Plex scan</strong>
-    <span id="plex-detail" class="detail">Waiting to start</span>
-    <span id="plex-host" class="host"></span>
-  </div>
-  <div class="wait">
-    <div id="clock" class="clock" data-state="pending">2:00</div>
-    <div class="wait-row">
-      <span id="wait-text">Pause before Tautulli</span>
-      <button id="skip" class="btn ghost small" hidden>Skip wait</button>
-    </div>
-  </div>
-  <div id="lab-taut" class="lab">
-    <strong>Tautulli refresh</strong>
-    <span id="taut-detail" class="detail"></span>
-    <span id="taut-host" class="host"></span>
+<section class="activity-wrap" aria-labelledby="act-h">
+  <div class="section-head"><h2 id="act-h">Activity</h2></div>
+  <div class="activity">
+    <article id="card-plex" class="card step" data-state="pending">
+      <div class="body">
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><circle cx="12" cy="12" r="2.2"/></svg></div>
+        <div>
+          <h3>Plex scan</h3>
+          <p id="plex-detail" class="detail">Waiting to start</p>
+          <p id="plex-host" class="host"></p>
+        </div>
+        <div class="side"><span id="mark-plex" class="mark"></span></div>
+      </div>
+      <div class="bar"><div id="bar-plex" class="bar-fill"></div></div>
+    </article>
+
+    <article id="card-wait" class="card step" data-state="pending">
+      <div class="body">
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></div>
+        <div>
+          <h3>Wait for Plex</h3>
+          <span id="clock" class="clock" data-state="pending">2:00</span>
+          <p id="wait-text" class="detail">Pause before Tautulli</p>
+        </div>
+        <div class="side">
+          <span id="mark-wait" class="mark"></span>
+          <button id="skip" class="btn btn-dark btn-sm" hidden>Skip wait</button>
+        </div>
+      </div>
+      <div class="bar"><div id="fill" class="bar-fill"></div></div>
+    </article>
+
+    <article id="card-taut" class="card step" data-state="pending">
+      <div class="body">
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></div>
+        <div>
+          <h3>Tautulli refresh</h3>
+          <p id="taut-detail" class="detail"></p>
+          <p id="taut-host" class="host"></p>
+        </div>
+        <div class="side"><span id="mark-taut" class="mark"></span></div>
+      </div>
+      <div class="bar"><div id="bar-taut" class="bar-fill"></div></div>
+    </article>
   </div>
 </section>
 
-<main class="panes">
-  <section class="pane" aria-labelledby="libs-h">
-    <div class="pane-head">
+<main class="panels">
+  <section class="panel" aria-labelledby="libs-h">
+    <div class="section-head">
       <h2 id="libs-h">Libraries<span id="lib-count" class="count"></span></h2>
-      <button id="edit-btn" class="btn ghost small">Edit</button>
+      <button id="edit-btn" class="btn btn-dark btn-sm">Edit</button>
     </div>
-    <ul id="libs"></ul>
-    <div id="edit" class="edit" hidden>
-      <div class="edit-bar">
-        <span id="pick-count"></span>
-        <span class="edit-bar-actions">
-          <button id="pick-all" class="link">Select all</button>
-          <button id="pick-none" class="link">Clear</button>
-        </span>
+    <div class="card table-card">
+      <div id="libs-wrap" class="scroll">
+        <table id="libs-table" class="grid">
+          <colgroup><col class="c-icon"><col><col class="c-status"><col class="c-time"></colgroup>
+          <thead><tr><th class="c-icon"></th><th>Library</th><th>Status</th><th class="num">Time</th></tr></thead>
+          <tbody id="libs"></tbody>
+        </table>
       </div>
-      <div id="edit-body" class="edit-body"></div>
-      <label class="switch-row">
-        <input type="checkbox" id="include-new" class="switch">
-        <span>Add new libraries automatically<small>Libraries added to Tautulli later are refreshed without asking</small></span>
-      </label>
-      <p id="edit-note" class="edit-note" hidden></p>
-      <div class="edit-foot">
-        <button id="cancel" class="btn ghost small">Cancel</button>
-        <button id="save" class="btn primary small">Save</button>
+      <div id="edit" class="edit" hidden>
+        <div class="edit-bar">
+          <span id="pick-count"></span>
+          <span class="edit-bar-actions">
+            <button id="pick-all" class="link">Select all</button>
+            <button id="pick-none" class="link">Clear</button>
+          </span>
+        </div>
+        <div id="edit-body" class="edit-body"></div>
+        <label class="switch-row">
+          <input type="checkbox" id="include-new" class="switch">
+          <span>Add new libraries automatically<small>Libraries added to Tautulli later are refreshed without asking</small></span>
+        </label>
+        <p id="edit-note" class="edit-note" hidden></p>
+        <div class="edit-foot">
+          <button id="cancel" class="btn btn-dark btn-sm">Cancel</button>
+          <button id="save" class="btn btn-bright btn-sm">Save</button>
+        </div>
       </div>
     </div>
   </section>
-  <section class="pane" aria-labelledby="log-h">
-    <div class="pane-head"><h2 id="log-h">Log</h2><button id="copy" class="btn ghost small">Copy log</button></div>
-    <div id="log" class="log" role="log" tabindex="0"></div>
+
+  <section class="panel" aria-labelledby="log-h">
+    <div class="section-head">
+      <h2 id="log-h">Log</h2>
+      <button id="copy" class="btn btn-dark btn-sm">Copy log</button>
+    </div>
+    <div class="card table-card">
+      <div id="log-scroll" class="scroll log-scroll" role="log" tabindex="0">
+        <table class="grid log-table">
+          <colgroup><col class="c-time-log"><col class="c-level"><col></colgroup>
+          <thead><tr><th>Time</th><th>Level</th><th>Message</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -324,18 +418,27 @@ const token = new URLSearchParams(location.search).get("t") || "";
 let lines = [];
 let editing = false, lastState = null, editData = null;
 
+const svg = (body, sw = 2) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
 const ICON = {
-  ok: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.6l3.1 3 6.5-7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  error: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3.2),
+  error: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 3.2),
 };
+const TYPE_ICON = {
+  movie: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'),
+  show: svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  artist: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+  photo: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
+};
+const TYPE_NAME = { movie: "Movies", show: "TV shows", artist: "Music", photo: "Photos" };
+const LEVEL = { info: "INFO", ok: "DONE", warn: "WARN", error: "ERROR" };
 
 const mmss = (s) => { s = Math.max(0, s | 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const fmtSecs = (s) => s < 60 ? s + "s" : Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s";
 const plural = (n, one, many) => n === 1 ? one : many;
 
-function setNode(el, status) {
-  el.className = "node n-" + status;
-  el.innerHTML = status === "ok" ? ICON.ok : status === "error" ? ICON.error : "<i></i>";
+function setMark(el, status) {
+  el.className = "mark" + (status === "running" || status === "ok" || status === "error" ? " m-" + status : "");
+  el.innerHTML = status === "ok" ? ICON.ok : status === "error" ? ICON.error : "";
 }
 
 function statusLine(s) {
@@ -361,21 +464,25 @@ function render(s) {
   $("closing").textContent = counting ? "Closing in " + s.closeIn + "s" : "";
   $("keep").hidden = !counting;
 
-  setNode($("node-plex"), s.plex.status);
-  setNode($("node-taut"), s.tautulli.status);
+  // Plex card
+  const plex = $("card-plex");
+  plex.dataset.state = s.plex.status;
+  plex.dataset.indeterminate = s.plex.status === "running" ? "1" : "";
+  setMark($("mark-plex"), s.plex.status);
   $("plex-detail").textContent = s.plex.detail || "Waiting to start";
   $("plex-detail").dataset.tone = s.plex.status === "error" ? "bad" : "";
-  $("taut-detail").textContent = s.tautulli.detail || "";
-  $("taut-detail").dataset.tone = s.tautulli.status === "error" ? "bad" : "";
+  $("bar-plex").style.width = (s.plex.status === "ok" || s.plex.status === "error") ? "100%" : "0";
 
+  // Wait card
   const total = s.waitTotal || 0;
   const finished = s.waitStatus === "ok" || s.waitStatus === "skipped";
   let pct = 0;
   if (s.waitStatus === "running" && total) pct = (total - s.waitLeft) / total * 100;
   if (finished) pct = 100;
+  const wait = $("card-wait");
+  wait.dataset.state = finished ? "ok" : s.waitStatus;
+  setMark($("mark-wait"), finished ? "ok" : (s.waitStatus === "running" ? "running" : ""));
   $("fill").style.width = pct + "%";
-  $("fill").dataset.done = finished ? "1" : "";
-
   const clock = $("clock");
   clock.dataset.state = s.waitStatus;
   clock.textContent = s.waitStatus === "running" ? mmss(s.waitLeft)
@@ -391,58 +498,96 @@ function render(s) {
   if (skip.hidden !== (s.waitStatus !== "running")) skip.disabled = false;
   skip.hidden = s.waitStatus !== "running";
 
+  // Tautulli card
+  const n = s.libs.length;
+  const done = s.libs.filter((l) => l.status !== "pending" && l.status !== "running").length;
+  const taut = $("card-taut");
+  taut.dataset.state = s.tautulli.status;
+  taut.dataset.indeterminate = (s.tautulli.status === "running" && done === 0) ? "1" : "";
+  setMark($("mark-taut"), s.tautulli.status);
+  $("taut-detail").textContent = s.tautulli.detail || "";
+  $("taut-detail").dataset.tone = s.tautulli.status === "error" ? "bad" : "";
+  let tp = 0;
+  if (s.tautulli.status === "running" && n) tp = done / n * 100;
+  if (s.tautulli.status === "ok" || s.tautulli.status === "error") tp = 100;
+  $("bar-taut").style.width = tp + "%";
+
   if (!editing) renderLibs(s);
   else updateEditNote();
 }
 
 function renderLibs(s) {
-  const list = $("libs");
-  list.textContent = "";
+  const body = $("libs");
+  body.textContent = "";
   let ok = 0;
   for (const l of s.libs) {
     if (l.status === "ok") ok++;
-    const li = document.createElement("li");
-    li.className = "lib s-" + l.status;
+    const tr = document.createElement("tr");
+    tr.className = "lib s-" + l.status;
+
+    const tdIcon = document.createElement("td");
+    tdIcon.className = "c-icon";
+    tdIcon.innerHTML = TYPE_ICON[l.type] || "";
+    if (l.type) tdIcon.title = TYPE_NAME[l.type] || l.type;
+
+    const tdName = document.createElement("td");
+    tdName.className = "name";
+    tdName.textContent = l.name;
+    tdName.title = l.name;
+
+    const tdStatus = document.createElement("td");
+    const st = document.createElement("span");
+    st.className = "st";
     const g = document.createElement("span");
     g.className = "glyph g-" + l.status;
     if (l.status === "ok") g.innerHTML = ICON.ok;
     if (l.status === "error" || l.status === "missing") g.innerHTML = ICON.error;
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = l.name;
-    name.title = l.name;
-    const meta = document.createElement("span");
-    meta.className = "meta";
-    meta.textContent = {
-      pending: "", running: "Refreshing", ok: fmtSecs(l.secs),
+    const label = document.createElement("span");
+    label.textContent = {
+      pending: "Waiting", running: "Refreshing", ok: "Done",
       error: l.err || "Failed", missing: "Not in Tautulli", skipped: "Skipped",
     }[l.status] || "";
-    if (l.err) meta.title = l.err;
-    li.append(g, name, meta);
-    list.append(li);
+    if (l.err) tdStatus.title = l.err;
+    st.append(g, label);
+    tdStatus.append(st);
+
+    const tdTime = document.createElement("td");
+    tdTime.className = "num";
+    tdTime.textContent = (l.status === "ok" || l.status === "error") ? fmtSecs(l.secs) : "";
+
+    tr.append(tdIcon, tdName, tdStatus, tdTime);
+    body.append(tr);
   }
-  const n = s.libs.length;
+  const total = s.libs.length;
   $("lib-count").textContent = (s.phase === "tautulli" || s.phase === "done")
-    ? ok + " of " + n + " refreshed" : String(n);
+    ? ok + " of " + total + " refreshed" : String(total);
 }
 
 function addLine(l) {
   lines.push(l);
-  const box = $("log");
+  const box = $("log-scroll");
   const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  const d = document.createElement("div");
+  const tr = document.createElement("tr");
   if (l.level === "sep") {
-    d.className = "ln sep";
-    d.textContent = l.msg;
+    tr.className = "ln sep";
+    const td = document.createElement("td");
+    td.colSpan = 3;
+    td.textContent = l.msg;
+    tr.append(td);
   } else {
-    d.className = "ln l-" + l.level;
-    const t = document.createElement("time");
+    tr.className = "ln l-" + l.level;
+    const t = document.createElement("td");
+    t.className = "t";
     t.textContent = l.ts;
-    const m = document.createElement("span");
+    const lv = document.createElement("td");
+    lv.className = "lvl";
+    lv.textContent = LEVEL[l.level] || l.level.toUpperCase();
+    const m = document.createElement("td");
+    m.className = "msg";
     m.textContent = l.msg;
-    d.append(t, m);
+    tr.append(t, lv, m);
   }
-  box.append(d);
+  $("log").append(tr);
   if (stick) box.scrollTop = box.scrollHeight;
 }
 
@@ -454,12 +599,10 @@ function applyConfig(c) {
 }
 
 // ---- Library editor ----
-const TYPE = { movie: "Movies", show: "TV shows", artist: "Music", photo: "Photos" };
-
 function setEditing(on) {
   editing = on;
   $("edit").hidden = !on;
-  $("libs").hidden = on;
+  $("libs-wrap").hidden = on;
   $("edit-btn").hidden = on;
   $("lib-count").hidden = on;
   if (!on && lastState) renderLibs(lastState);
@@ -489,7 +632,7 @@ async function openEdit() {
     p.className = "edit-msg bad";
     p.textContent = "Couldn't get the library list from Tautulli (" + e.message + "). Check that Tautulli is running at " + ($("taut-host").textContent || "its address") + ", then try again.";
     const retry = document.createElement("button");
-    retry.className = "btn ghost small";
+    retry.className = "btn btn-dark btn-sm";
     retry.textContent = "Try again";
     retry.addEventListener("click", openEdit);
     const wrap = document.createElement("div");
@@ -513,6 +656,9 @@ function renderEdit(d) {
     input.addEventListener("change", updatePickCount);
     const box = document.createElement("span");
     box.className = "box";
+    const ticon = document.createElement("span");
+    ticon.className = "ticon";
+    ticon.innerHTML = TYPE_ICON[l.type] || "";
     const name = document.createElement("span");
     name.className = "name";
     name.textContent = l.name;
@@ -525,8 +671,8 @@ function renderEdit(d) {
       b.textContent = "New";
       type.append(b);
     }
-    type.append(document.createTextNode(l.missing ? "Not in Tautulli" : (TYPE[l.type] || l.type || "")));
-    row.append(input, box, name, type);
+    type.append(document.createTextNode(l.missing ? "Not in Tautulli" : (TYPE_NAME[l.type] || l.type || "")));
+    row.append(input, box, ticon, name, type);
     body.append(row);
   }
   $("include-new").checked = d.includeNew;
@@ -578,13 +724,7 @@ async function saveEdit() {
   }
 }
 
-$("edit-btn").addEventListener("click", openEdit);
-$("cancel").addEventListener("click", () => setEditing(false));
-$("save").addEventListener("click", saveEdit);
-$("pick-all").addEventListener("click", () => { picks().forEach((i) => { i.checked = true; }); updatePickCount(); });
-$("pick-none").addEventListener("click", () => { picks().forEach((i) => { i.checked = false; }); updatePickCount(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) setEditing(false); });
-
+// ---- Connection ----
 let lostTimer;
 function connect() {
   const es = new EventSource("/events?t=" + encodeURIComponent(token));
@@ -607,7 +747,7 @@ function connect() {
   es.onerror = () => {
     clearTimeout(lostTimer);
     lostTimer = setTimeout(() => {
-      $("banner").textContent = "Media Refresh has stopped. You can close this window.";
+      $("banner").textContent = "cVa Media Refresh has stopped. You can close this window.";
       $("banner").hidden = false;
     }, 2500);
   };
@@ -621,7 +761,7 @@ $("run").addEventListener("click", () => { $("run").disabled = true; post("/api/
 $("keep").addEventListener("click", () => { $("keep").hidden = true; post("/api/keepopen"); });
 $("skip").addEventListener("click", () => { $("skip").disabled = true; post("/api/skip"); });
 $("copy").addEventListener("click", async () => {
-  const text = lines.map((l) => l.level === "sep" ? "--- " + l.msg + " ---" : l.ts + "  " + l.msg).join("\r\n");
+  const text = lines.map((l) => l.level === "sep" ? "--- " + l.msg + " ---" : l.ts + "  " + (LEVEL[l.level] || l.level).padEnd(5) + "  " + l.msg).join("\r\n");
   try {
     await navigator.clipboard.writeText(text);
   } catch (_) {
@@ -635,7 +775,13 @@ $("copy").addEventListener("click", async () => {
   $("copy").textContent = "Copied";
   setTimeout(() => { $("copy").textContent = "Copy log"; }, 1500);
 });
-document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".log")) e.preventDefault(); });
+$("edit-btn").addEventListener("click", openEdit);
+$("cancel").addEventListener("click", () => setEditing(false));
+$("save").addEventListener("click", saveEdit);
+$("pick-all").addEventListener("click", () => { picks().forEach((i) => { i.checked = true; }); updatePickCount(); });
+$("pick-none").addEventListener("click", () => { picks().forEach((i) => { i.checked = false; }); updatePickCount(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) setEditing(false); });
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".log-scroll")) e.preventDefault(); });
 
 connect();
 </script>

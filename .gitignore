@@ -3,8 +3,9 @@ dist/
 build/
 *.exe
 
-# Your Plex token and Tautulli API key (see secrets.go.example)
+# Never commit keys. secrets.go was used before 2.3.0 (keys now come from setup).
 secrets.go
+config.ini
 
 # Saved library choices from running a local build
 MediaRefresh.settings.json

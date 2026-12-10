@@ -12,8 +12,10 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Media Refresh"
-      VALUE "ProductName", "Media Refresh"
+      VALUE "FileDescription", "cVa Media Refresh"
+      VALUE "ProductName", "cVa Media Refresh"
+      VALUE "CompanyName", "cVa"
+      VALUE "LegalCopyright", "cVa"
       VALUE "FileVersion", "@VER@"
       VALUE "ProductVersion", "@VER@"
       VALUE "OriginalFilename", "MediaRefresh.exe"

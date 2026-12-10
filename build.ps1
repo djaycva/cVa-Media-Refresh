@@ -10,9 +10,6 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 $version = (Get-Content VERSION -Raw).Trim()
-if (-not (Test-Path secrets.go)) {
-    throw "secrets.go is missing: copy secrets.go.example to secrets.go and add your Plex token and Tautulli API key."
-}
 New-Item -ItemType Directory -Force dist | Out-Null
 
 $env:CGO_ENABLED = '0'; $env:GOOS = 'windows'; $env:GOARCH = 'amd64'
@@ -25,7 +22,7 @@ $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\N
 if ($makensis) {
     & $makensis /V2 "/DVERSION=$version" installer\MediaRefresh.nsi
     if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
-    Write-Host "Built dist\MediaRefresh-Setup-$version.exe"
+    Write-Host "Built dist\cVaMediaRefresh-Setup-$version.exe"
 } else {
     Write-Host "NSIS not found; skipped the installer."
 }

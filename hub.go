@@ -14,7 +14,8 @@ type Step struct {
 
 type LibState struct {
 	Name   string `json:"name"`
-	Status string `json:"status"` // pending, running, ok, error, missing, skipped
+	Type   string `json:"type,omitempty"` // movie, show, artist, photo (when known)
+	Status string `json:"status"`         // pending, running, ok, error, missing, skipped
 	ID     string `json:"id,omitempty"`
 	Secs   int    `json:"secs"`
 	Err    string `json:"err,omitempty"`

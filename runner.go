@@ -170,10 +170,16 @@ func (r *Runner) libNames() []string {
 	return r.store.Initial(defaultLibraries)
 }
 
+// libTypes remembers each library's type (movie, show, ...) from the last
+// time Tautulli was asked, so the list can show the right icon.
+var libTypes sync.Map
+
 func pendingLibs(names []string) []LibState {
 	out := make([]LibState, 0, len(names))
 	for _, n := range names {
-		out = append(out, LibState{Name: n, Status: "pending"})
+		t, _ := libTypes.Load(n)
+		typ, _ := t.(string)
+		out = append(out, LibState{Name: n, Type: typ, Status: "pending"})
 	}
 	return out
 }
@@ -199,6 +205,7 @@ func fetchLibraries(client *http.Client, cfg Config) ([]TLib, error) {
 	out := make([]TLib, 0, len(raw))
 	for _, l := range raw {
 		out = append(out, TLib{ID: string(l.SectionID), Name: l.SectionName, Type: l.SectionType})
+		libTypes.Store(l.SectionName, l.SectionType)
 	}
 	return out, nil
 }
@@ -327,7 +334,15 @@ func cleanErr(err error) error {
 	return err
 }
 
+var (
+	errNoPlexToken   = errors.New("no Plex token set. Run setup again to add it")
+	errNoTautulliKey = errors.New("no Tautulli API key set. Run setup again to add it")
+)
+
 func refreshPlex(baseURL, token string) error {
+	if token == "" {
+		return errNoPlexToken
+	}
 	q := url.Values{}
 	q.Set("X-Plex-Token", token)
 	u := strings.TrimRight(baseURL, "/") + "/library/sections/all/refresh?" + q.Encode()
@@ -351,6 +366,9 @@ func refreshPlex(baseURL, token string) error {
 // tautulliCall runs one API command and returns the "data" field, or an
 // error carrying Tautulli's own message when result != success.
 func tautulliCall(client *http.Client, baseURL, apiKey, cmd string, extra url.Values) (json.RawMessage, error) {
+	if apiKey == "" {
+		return nil, errNoTautulliKey
+	}
 	q := url.Values{}
 	q.Set("apikey", apiKey)
 	q.Set("cmd", cmd)
@@ -398,6 +416,12 @@ func tautulliCall(client *http.Client, baseURL, apiKey, cmd string, extra url.Va
 // ---- small helpers --------------------------------------------------------
 
 func shortErr(err error) string {
+	if errors.Is(err, errNoPlexToken) {
+		return "No Plex token set"
+	}
+	if errors.Is(err, errNoTautulliKey) {
+		return "No Tautulli API key set"
+	}
 	s := err.Error()
 	if strings.Contains(s, "connection refused") || strings.Contains(s, "actively refused") {
 		return "Not reachable"
