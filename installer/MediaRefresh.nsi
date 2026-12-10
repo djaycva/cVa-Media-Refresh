@@ -34,7 +34,7 @@ SetCompressor /SOLID lzma
 !define TOKEN_HELP "https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/"
 
 Name "${APPNAME}"
-OutFile "../dist/cVaMediaRefresh-Setup-${VERSION}.exe"
+OutFile "..\dist\cVaMediaRefresh-Setup-${VERSION}.exe"
 InstallDir "$PROGRAMFILES64\${APPNAME}"
 RequestExecutionLevel admin
 BrandingText "${APPNAME} ${VERSION}"
@@ -79,8 +79,8 @@ Var hSchedTime
 Var hSchedEveryLbl
 Var hSchedTimeLbl
 
-!define MUI_ICON "../resources/app.ico"
-!define MUI_UNICON "../resources/app.ico"
+!define MUI_ICON "..\resources\app.ico"
+!define MUI_UNICON "..\resources\app.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TEXT "This installs ${APPNAME} ${VERSION}.$\r$\n$\r$\nEach time it runs, it asks Plex to scan all libraries, waits until the scan has finished, then refreshes Tautulli's media info for the libraries you pick.$\r$\n$\r$\nYou'll need your Plex token and Tautulli API key (unless you're updating and keep the saved ones).$\r$\n$\r$\nIf ${APPNAME} is open, setup will close it."
 !define MUI_FINISHPAGE_TEXT "${APPNAME} is installed.$\r$\n$\r$\nOpen it from the Start menu. Use Settings in the app to change the Plex or Tautulli details.$\r$\n$\r$\nRun setup again to change the background schedule. Logs are kept for 30 days in ${CFGDIR}\logs."
@@ -470,7 +470,7 @@ Section "${APPNAME} (required)" SecCore
   Call RemoveOldInstall
 
   SetOutPath "$INSTDIR"
-  File "../dist/${EXENAME}"
+  File "..\dist\${EXENAME}"
 
   ; Shared folder for settings, library choices and logs. Every account may
   ; change it, so the app's Settings panel can save and the background task
