@@ -802,8 +802,11 @@ function fillSettings(d) {
   if (d.task) {
     task.append("Scheduled task: ");
     const b = document.createElement("b");
-    b.textContent = d.task.status;
-    task.append(b, ". Next run: " + d.task.nextRun + ". To change the schedule, run setup again.");
+    b.textContent = d.task.schedule || d.task.status;
+    task.append(b);
+    if (d.task.schedule && d.task.status) task.append(" (" + d.task.status + ")");
+    if (d.task.nextRun) task.append(". Next run: " + d.task.nextRun);
+    task.append(". To change the schedule, run setup again.");
   } else {
     task.textContent = "No background schedule. Run setup again to have it run on a schedule.";
   }

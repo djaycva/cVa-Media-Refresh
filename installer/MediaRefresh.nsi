@@ -456,6 +456,12 @@ Function SetUpSchedule
   DetailPrint "Scheduling a background refresh: $SchedEvery from $SchedTime"
   nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Create /F /TN "${TASKNAME}" /TR "\"$INSTDIR\${EXENAME}\" -background" $1 /ST $SchedTime /RU SYSTEM /RL HIGHEST'
   Pop $0
+  ${If} $0 == 0
+    ; A task that runs as SYSTEM can't be read by normal users, so the app's
+    ; Settings panel couldn't show its next run. Let BUILTIN\Users read it.
+    nsExec::ExecToLog `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$s = New-Object -ComObject Schedule.Service; $$s.Connect(); $$t = $$s.GetFolder('\').GetTask('${TASKNAME}'); $$t.SetSecurityDescriptor($$t.GetSecurityDescriptor(4) + '(A;;FR;;;BU)', 0)"`
+    Pop $1
+  ${EndIf}
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OK "The background schedule couldn't be created (schtasks returned $0). ${APPNAME} is still installed; run setup again to retry." /SD IDOK
   ${EndIf}

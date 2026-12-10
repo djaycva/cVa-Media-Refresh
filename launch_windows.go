@@ -106,14 +106,29 @@ func openFolder(dir string) error {
 }
 
 // scheduledTask reads the background task that setup creates, if there is one.
+// The task runs as SYSTEM, so a normal user may not be allowed to read it;
+// the schedule setup saved in the registry still says what was set up.
 func scheduledTask() *TaskInfo {
-	c := exec.Command("schtasks", "/Query", "/TN", scheduledTaskName, "/FO", "CSV", "/NH")
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
-	out, err := c.Output()
-	if err != nil {
-		return nil
+	hidden := func(name string, args ...string) ([]byte, error) {
+		c := exec.Command(name, args...)
+		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+		return c.Output()
 	}
-	return parseTaskCSV(string(out))
+	var sched string
+	if out, err := hidden("reg", "query", `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\cVaMediaRefresh`); err == nil {
+		sched = parseRegSchedule(string(out))
+	}
+	var info *TaskInfo
+	if out, err := hidden("schtasks", "/Query", "/TN", scheduledTaskName, "/FO", "CSV", "/NH"); err == nil {
+		info = parseTaskCSV(string(out))
+	}
+	switch {
+	case info != nil:
+		info.Schedule = sched
+	case sched != "":
+		info = &TaskInfo{Schedule: sched}
+	}
+	return info
 }
 
 func fatal(title, msg string) {

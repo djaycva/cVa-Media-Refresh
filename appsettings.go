@@ -15,8 +15,9 @@ import (
 const scheduledTaskName = "cVa Media Refresh"
 
 type TaskInfo struct {
-	NextRun string `json:"nextRun"`
-	Status  string `json:"status"`
+	NextRun  string `json:"nextRun,omitempty"`
+	Status   string `json:"status,omitempty"`
+	Schedule string `json:"schedule,omitempty"` // e.g. "Every hour from 03:00"
 }
 
 // parseTaskCSV reads `schtasks /Query /FO CSV /NH` output:
@@ -27,6 +28,37 @@ func parseTaskCSV(out string) *TaskInfo {
 		return nil
 	}
 	return &TaskInfo{NextRun: recs[0][1], Status: recs[0][2]}
+}
+
+// parseRegSchedule reads the schedule setup saved, from `reg query` output:
+//
+//	ScheduleOn    REG_SZ    1
+//	ScheduleEvery    REG_SZ    Every hour
+//	ScheduleTime    REG_SZ    03:00
+//
+// It returns "" when no schedule was set up.
+func parseRegSchedule(out string) string {
+	v := map[string]string{}
+	for _, line := range strings.Split(out, "\n") {
+		name, rest, ok := strings.Cut(strings.TrimSpace(line), "REG_SZ")
+		if ok {
+			v[strings.TrimSpace(name)] = strings.TrimSpace(rest)
+		}
+	}
+	if v["ScheduleOn"] != "1" {
+		return ""
+	}
+	every := v["ScheduleEvery"]
+	if every == "" {
+		every = "Once a day"
+	}
+	if v["ScheduleTime"] == "" {
+		return every
+	}
+	if every == "Once a day" {
+		return "Once a day at " + v["ScheduleTime"]
+	}
+	return every + " from " + v["ScheduleTime"]
 }
 
 type SettingsView struct {

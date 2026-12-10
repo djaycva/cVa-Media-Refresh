@@ -156,6 +156,18 @@ func TestParseTaskCSV(t *testing.T) {
 	if got == nil || got.NextRun != "11/12/2026 3:00:00 AM" || got.Status != "Ready" {
 		t.Errorf("parseTaskCSV = %+v", got)
 	}
+	reg := "\r\nHKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\cVaMediaRefresh\r\n" +
+		"    DisplayName    REG_SZ    cVa Media Refresh\r\n" +
+		"    ScheduleOn    REG_SZ    1\r\n    ScheduleEvery    REG_SZ    Every hour\r\n    ScheduleTime    REG_SZ    03:00\r\n"
+	if s := parseRegSchedule(reg); s != "Every hour from 03:00" {
+		t.Errorf("parseRegSchedule = %q", s)
+	}
+	if s := parseRegSchedule(strings.Replace(reg, "Every hour", "Once a day", 1)); s != "Once a day at 03:00" {
+		t.Errorf("parseRegSchedule daily = %q", s)
+	}
+	if s := parseRegSchedule(strings.Replace(reg, "ScheduleOn    REG_SZ    1", "ScheduleOn    REG_SZ    0", 1)); s != "" {
+		t.Errorf("parseRegSchedule off = %q", s)
+	}
 	if parseTaskCSV("") != nil || parseTaskCSV("ERROR: not found") != nil {
 		t.Error("want nil for no task")
 	}
