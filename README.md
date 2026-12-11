@@ -6,6 +6,8 @@ A small Windows app for the Plex server (PlexBoy). Each run it:
 2. Watches Plex until the scan has finished (you can skip the wait).
 3. Asks Tautulli to refresh its media info for the libraries you pick.
 
+![A finished run: Plex scanned, the wait ended when the scan did, all 11 Tautulli libraries refreshed](docs/screenshots/done.png)
+
 ### Smart wait
 
 Instead of a fixed pause, the app asks Plex every 3 seconds which libraries are
@@ -20,6 +22,8 @@ The Wait card counts up and names the libraries being scanned.
 - If Plex refused the scan request, there's nothing to wait for, so the wait is skipped.
 - `-fixed-wait` (or **Settings > A fixed time**) brings back the plain countdown.
 
+![Waiting for Plex: the Wait card counts up and names the libraries still being scanned](docs/screenshots/running.png)
+
 The window shows progress, a list of libraries and a live log, then closes by itself:
 5 seconds after a clean run, or 15 seconds if something went wrong. **Keep open**
 stops the countdown. Every log line is also saved to a daily log file, kept for
@@ -29,7 +33,9 @@ It replaces the old `MediaRefresh.bat` + `Refresh-TautulliMedia.ps1`.
 
 ## Install
 
-Run `dist\cVaMediaRefresh-Setup-<version>.exe`. Setup:
+Download `cVaMediaRefresh-Setup-<version>.exe` from
+[Releases](https://github.com/djaycva/cVa-Media-Refresh/releases/latest) (or build it,
+see [Build](#build)) and run it. Setup:
 
 - **first install:** asks for the **Plex IP address and token** and the
   **Tautulli IP address and API key**. Type just the IP, e.g. `192.168.1.9`, or
@@ -64,6 +70,8 @@ Open **cVa Media Refresh** from the Start menu. The refresh starts straight away
   picked up on the next run.
 - **Run again**: another refresh without reopening the app.
 - **Copy log** / **Open log folder**: the log for this window, or the saved daily logs.
+
+![The Settings panel: server addresses, saved token and API key, wait mode, and the background schedule](docs/screenshots/settings.png)
 
 ### Background runs
 
